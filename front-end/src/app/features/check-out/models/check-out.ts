@@ -7,6 +7,7 @@ export interface CheckOutResumen {
   anticipo: number;
   totalFinal: number;
   saldoPendiente: number;
+  periodos: { habitacion: string; entrada: string; salida: string; precioPorNoche: number; trasladoConfirmado: boolean }[];
 }
 
 export interface CheckOutRequest {

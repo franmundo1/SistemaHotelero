@@ -9,11 +9,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
 
     Optional<ReservaEntity> findByIdExterno(UUID idExterno);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<ReservaEntity> findLockedByIdExterno(UUID idExterno);
 
     boolean existsByIdExterno(UUID idExterno);
 
@@ -21,6 +26,7 @@ public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
         SELECT COUNT(r) > 0
         FROM ReservaEntity r
         WHERE r.habitacion.idHabitacion = :idHabitacion
+        AND NOT EXISTS (SELECT p.id FROM ReservaHabitacionEntity p WHERE p.reserva = r)
         AND r.estado NOT IN ('CANCELADA', 'FINALIZADA')
         AND :fechaEntrada < r.fechaSalida
         AND :fechaSalida > r.fechaEntrada
@@ -32,9 +38,23 @@ public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
     );
 
     @Query("""
+        SELECT COUNT(p) > 0 FROM ReservaHabitacionEntity p
+        WHERE p.habitacion.idHabitacion = :idHabitacion
+        AND (:idReserva IS NULL OR p.reserva.idReserva <> :idReserva)
+        AND p.reserva.estado NOT IN ('CANCELADA', 'FINALIZADA')
+        AND :entrada < p.fechaSalida AND :salida > p.fechaEntrada
+        """)
+    boolean existePeriodoSolapado(@Param("idHabitacion") Long habitacion, @Param("idReserva") Long reserva,
+            @Param("entrada") LocalDate entrada, @Param("salida") LocalDate salida);
+
+    @Query("SELECT COUNT(p) > 0 FROM ReservaHabitacionEntity p WHERE p.reserva.idReserva = :id")
+    boolean tienePeriodos(@Param("id") Long id);
+
+    @Query("""
     SELECT COUNT(r) > 0
     FROM ReservaEntity r
     WHERE r.habitacion.idHabitacion = :idHabitacion
+    AND NOT EXISTS (SELECT p.id FROM ReservaHabitacionEntity p WHERE p.reserva = r)
     AND r.idReserva <> :idReservaActual
     AND r.estado NOT IN ('CANCELADA', 'FINALIZADA')
     AND :fechaEntrada < r.fechaSalida
@@ -49,8 +69,10 @@ public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
     @Query("""
     SELECT COUNT(r) > 0
     FROM ReservaEntity r
-    WHERE r.habitacion.idHabitacion = :idHabitacion
-    AND r.estado NOT IN ('CANCELADA', 'FINALIZADA')
+    WHERE r.estado NOT IN ('CANCELADA', 'FINALIZADA')
+    AND (r.habitacion.idHabitacion = :idHabitacion OR EXISTS (
+      SELECT p.id FROM ReservaHabitacionEntity p WHERE p.reserva = r AND p.habitacion.idHabitacion = :idHabitacion
+    ))
     """)
     boolean existsReservaActivaOFutura(@Param("idHabitacion") Long idHabitacion);
 

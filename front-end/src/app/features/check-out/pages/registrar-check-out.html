@@ -83,9 +83,12 @@
           <div class="resumen__detalle">
           <p><span>Huésped</span><strong>{{ datos.huesped }}</strong></p>
           <p><span>Habitación</span><strong>{{ datos.habitacion }}</strong></p>
+          @for (periodo of datos.periodos; track $index) {
+            <p><span>Habitación {{ periodo.habitacion }} · {{ periodo.entrada | date:'dd/MM/yyyy' }} al {{ periodo.salida | date:'dd/MM/yyyy' }}</span><strong>{{ periodo.precioPorNoche | currency:'ARS' }} / noche</strong></p>
+          }
           <p><span>Total estadía</span><strong>{{ datos.totalEstadia | currency: 'ARS' }}</strong></p>
           <p><span>Consumos</span><strong>{{ datos.totalConsumos | currency: 'ARS' }}</strong></p>
-          <p><span>Anticipo</span><strong>- {{ datos.anticipo | currency: 'ARS' }}</strong></p>
+          <p><span>Pagos anteriores</span><strong>- {{ datos.anticipo | currency: 'ARS' }}</strong></p>
           <p><span>Total final</span><strong>{{ datos.totalFinal | currency: 'ARS' }}</strong></p>
           <p class="saldo"><span>Saldo pendiente</span><strong>{{ datos.saldoPendiente | currency: 'ARS' }}</strong></p>
           </div>
@@ -94,7 +97,7 @@
         <div class="fila">
           <label>
             Monto abonado
-            <input type="number" min="0.01" step="0.01" formControlName="montoAbonado" />
+            <input type="number" min="0" step="0.01" formControlName="montoAbonado" />
           </label>
 
           <label>

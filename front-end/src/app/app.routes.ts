@@ -55,6 +55,13 @@ export const routes: Routes = [
     data: { roles: RECEPCION },
   },
   {
+    path: 'reservas/:id/extension',
+    loadComponent: () => import('./features/reservas/pages/extension-reserva').then((m) => m.ExtensionReserva),
+    title: 'Extender reserva',
+    canActivate: [authGuard, rolGuard],
+    data: { roles: RECEPCION },
+  },
+  {
     path: 'reservas',
     loadComponent: () =>
       import('./features/reservas/pages/listado-reservas').then((m) => m.ListadoReservas),
