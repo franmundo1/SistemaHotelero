@@ -16,6 +16,7 @@ import java.util.Set;
 public class ConsumosMetrica implements MetricaStrategy {
 
     private final ConsumoRepository consumoRepository;
+    private final HabitacionesGrafico habitacionesGrafico;
 
     @Override
     public TipoMetrica tipo() {
@@ -34,6 +35,7 @@ public class ConsumosMetrica implements MetricaStrategy {
                         consulta.getFechaHasta().atTime(LocalTime.MAX))
                 .stream()
                 .map(consumo -> new RegistroGrafico(consumo.getReserva(), null, consumo, consumo.getSubtotal()))
+                .map(registro -> habitacionesGrafico.agrupaHabitacion(agrupacion) ? habitacionesGrafico.consumo(registro) : registro)
                 .toList();
 
         return PuntoDato.agrupar(registros, agrupacion);

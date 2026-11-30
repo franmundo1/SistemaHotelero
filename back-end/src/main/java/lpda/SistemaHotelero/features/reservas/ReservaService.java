@@ -7,6 +7,8 @@ import lpda.SistemaHotelero.features.canalesReservas.CanalReservaRepository;
 import lpda.SistemaHotelero.features.canalesReservas.TipoCanal;
 import lpda.SistemaHotelero.features.habitaciones.HabitacionEntity;
 import lpda.SistemaHotelero.features.habitaciones.HabitacionRepository;
+import lpda.SistemaHotelero.features.habitaciones.enums.EstadoLimpieza;
+import lpda.SistemaHotelero.features.habitaciones.enums.EstadoOcupacion;
 import lpda.SistemaHotelero.features.huespedes.HuespedEntity;
 import lpda.SistemaHotelero.features.huespedes.HuespedRepository;
 import lpda.SistemaHotelero.features.pagos.PagoEntity;
@@ -18,6 +20,7 @@ import lpda.SistemaHotelero.features.usuarios.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -78,8 +81,7 @@ public class ReservaService {
             );
         }
 
-        UsuarioEntity usuario = usuarioRepository.findByEmail(dto.getEmailUsuarioCreador())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + dto.getEmailUsuarioCreador()));
+        UsuarioEntity usuario = (UsuarioEntity) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         CanalReservaEntity canal = canalReservaRepository.findByIdExterno(dto.getIdCanalReservaExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Canal no encontrado con ID externo: " + dto.getIdCanalReservaExterno()));
@@ -101,6 +103,8 @@ public class ReservaService {
         if (!dto.getFechaSalida().isAfter(dto.getFechaEntrada())) {
             throw new BadRequestException("La fecha de salida debe ser posterior a la fecha de entrada");
         }
+
+        validarHabitacionParaReserva(habitacion, dto.getFechaEntrada(), hoy);
 
         boolean existeSolapamiento = reservaRepository.existsReservaSolapada(
                 habitacion.getIdHabitacion(),
@@ -176,7 +180,7 @@ public class ReservaService {
     }
 
     public List<ReservaResponseDTO> listarReservas() {
-        return reservaRepository.findAll()
+        return reservaRepository.findAllByOrderByFechaCreacionDescIdReservaDesc()
                 .stream()
                 .map(reservaMapper::toDTO)
                 .toList();
@@ -220,9 +224,6 @@ public class ReservaService {
         HuespedEntity huesped = huespedRepository.findByIdExterno(dto.getIdHuespedExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Huesped no encontrado con ID externo: " + dto.getIdHuespedExterno()));
 
-        UsuarioEntity usuario = usuarioRepository.findByEmail(dto.getEmailUsuarioCreador())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + dto.getEmailUsuarioCreador()));
-
         CanalReservaEntity canal = canalReservaRepository.findByIdExterno(dto.getIdCanalReservaExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Canal no encontrado con ID externo: " + dto.getIdCanalReservaExterno()));
 
@@ -246,6 +247,17 @@ public class ReservaService {
             throw new BadRequestException("La fecha de salida debe ser posterior a la fecha de entrada");
         }
 
+        if (!reserva.getFechaEntrada().equals(dto.getFechaEntrada()) || !reserva.getFechaSalida().equals(dto.getFechaSalida())
+                || !reserva.getHabitacion().getIdHabitacion().equals(habitacion.getIdHabitacion())
+                || !reserva.getCanalReserva().getIdCanal().equals(canal.getIdCanal())) {
+            throw new BadRequestException("No se pueden modificar fechas, habitación ni canal de una reserva. Para ampliar la estadía usá la extensión");
+        }
+        if (dto.getAnticipo() != null && dto.getAnticipo().compareTo(reserva.getAnticipo()) != 0) {
+            throw new BadRequestException("El anticipo registrado no se puede modificar desde la reserva");
+        }
+
+        validarHabitacionParaReserva(habitacion, dto.getFechaEntrada(), hoy);
+
         boolean existeSolapamiento = reservaRepository.existsReservaSolapadaExcluyendoReservaActual(
                 habitacion.getIdHabitacion(),
                 reserva.getIdReserva(),
@@ -259,33 +271,7 @@ public class ReservaService {
 
         reserva.setHuesped(huesped);
         reserva.setHabitacion(habitacion);
-        reserva.setUsuarioCreador(usuario);
         reserva.setCanalReserva(canal);
-
-        long cantidadNoches = ChronoUnit.DAYS.between(
-                dto.getFechaEntrada(),
-                dto.getFechaSalida()
-        );
-        if (cantidadNoches <= 0) {
-            throw new BadRequestException("La reserva debe tener al menos una noche");
-        }
-
-        BigDecimal precioPorNoche = calcularPrecioPorNocheSegunCanal(habitacion, canal);
-
-        BigDecimal totalEstadia = precioPorNoche.multiply(
-                BigDecimal.valueOf(cantidadNoches)
-        );
-
-        BigDecimal anticipo = dto.getAnticipo() != null
-                ? dto.getAnticipo()
-                : BigDecimal.ZERO;
-
-        if (anticipo.compareTo(totalEstadia) > 0) {
-            throw new BadRequestException("El anticipo no puede ser mayor al total de la estadía");
-        }
-
-        reserva.setTotalEstadia(totalEstadia);
-        reserva.setAnticipo(anticipo);
 
 
         reserva.setFechaEntrada(dto.getFechaEntrada());
@@ -336,6 +322,22 @@ public class ReservaService {
                 .map(reservaMapper::toDTO)
                 .toList();
     }
+    private void validarHabitacionParaReserva(HabitacionEntity habitacion, LocalDate entrada, LocalDate hoy) {
+        if (!Boolean.TRUE.equals(habitacion.getActiva())) {
+            throw new BadRequestException("La habitación está inactiva");
+        }
+        if (habitacion.getEstadoOcupacion() == EstadoOcupacion.MANTENIMIENTO) {
+            throw new BadRequestException("La habitación está en mantenimiento");
+        }
+        // Para una entrada futura la habitacion puede limpiarse antes de que llegue el huesped.
+        if (entrada.equals(hoy) && habitacion.getEstadoLimpieza() != EstadoLimpieza.LIMPIA) {
+            throw new BadRequestException("La habitación debe estar limpia para una reserva con entrada hoy");
+        }
+        if (entrada.equals(hoy) && habitacion.getEstadoOcupacion() != EstadoOcupacion.DISPONIBLE) {
+            throw new BadRequestException("La habitación no está disponible para una entrada hoy");
+        }
+    }
+
     private BigDecimal calcularPrecioPorNocheSegunCanal(
             HabitacionEntity habitacion,
             CanalReservaEntity canal

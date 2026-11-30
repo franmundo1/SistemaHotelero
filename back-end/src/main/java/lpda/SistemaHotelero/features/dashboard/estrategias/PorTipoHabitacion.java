@@ -13,6 +13,6 @@ public class PorTipoHabitacion implements AgrupacionStrategy {
 
     @Override
     public String etiqueta(RegistroGrafico registro) {
-        return registro.reserva().getHabitacion().getTipo().name();
+        return registro.sinHabitacion() ? "Sin asignar" : registro.habitacion().getTipo().name();
     }
 }

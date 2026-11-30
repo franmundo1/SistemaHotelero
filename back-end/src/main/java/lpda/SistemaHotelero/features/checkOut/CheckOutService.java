@@ -138,13 +138,6 @@ public class CheckOutService {
         return checkOutMapper.toResponseDTO(checkOutGuardado);
     }
 
-    @Transactional
-    public void delete(UUID idExterno) {
-        CheckOutEntity checkOut = checkOutRepository.findByIdExterno(idExterno)
-                .orElseThrow(() -> new ResourceNotFoundException("Check-out no encontrado con ID: " + idExterno));
-
-        checkOutRepository.delete(checkOut);
-    }
     @Transactional(readOnly = true)
     public CheckOutResumenDTO obtenerResumen(UUID idReservaExterno) {
         ReservaEntity reserva = reservaRepository.findByIdExterno(idReservaExterno)

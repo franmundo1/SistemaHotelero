@@ -22,6 +22,8 @@ public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
 
     boolean existsByIdExterno(UUID idExterno);
 
+    List<ReservaEntity> findAllByOrderByFechaCreacionDescIdReservaDesc();
+
     @Query("""
         SELECT COUNT(r) > 0
         FROM ReservaEntity r
@@ -81,4 +83,10 @@ public interface ReservaRepository extends JpaRepository<ReservaEntity, Long> {
     long countByEstadoIgnoreCase(String estado);
 
     List<ReservaEntity> findByFechaEntradaBetween(LocalDate desde, LocalDate hasta);
+
+    @Query("""
+        SELECT r FROM ReservaEntity r WHERE r.estado <> 'CANCELADA'
+        AND r.fechaEntrada <= :hasta AND r.fechaSalida > :desde
+        """)
+    List<ReservaEntity> findReservasConNochesEnPeriodo(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

@@ -2,18 +2,6 @@
   <h2>{{ huesped() ? 'Editar huésped' : 'Nuevo huésped' }}</h2>
 
   <label>
-    Nombre
-    <input type="text" formControlName="nombre" />
-  </label>
-  @if (form.controls.nombre.touched && form.controls.nombre.errors; as e) {
-    @if (e['required']) {
-      <small class="error">El nombre es obligatorio.</small>
-    } @else if (e['minlength'] || e['maxlength']) {
-      <small class="error">El nombre debe tener entre 2 y 50 caracteres.</small>
-    }
-  }
-
-  <label>
     Apellido
     <input type="text" formControlName="apellido" />
   </label>
@@ -22,6 +10,18 @@
       <small class="error">El apellido es obligatorio.</small>
     } @else if (e['minlength'] || e['maxlength']) {
       <small class="error">El apellido debe tener entre 2 y 50 caracteres.</small>
+    }
+  }
+
+  <label>
+    Nombre
+    <input type="text" formControlName="nombre" />
+  </label>
+  @if (form.controls.nombre.touched && form.controls.nombre.errors; as e) {
+    @if (e['required']) {
+      <small class="error">El nombre es obligatorio.</small>
+    } @else if (e['minlength'] || e['maxlength']) {
+      <small class="error">El nombre debe tener entre 2 y 50 caracteres.</small>
     }
   }
 

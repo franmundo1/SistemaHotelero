@@ -35,7 +35,8 @@ export class ListadoHuespedes implements OnInit {
   readonly huespedesFiltrados = computed(() => {
     const texto = this.textoBuscado().trim().toLowerCase();
     return this.huespedes().filter(
-      (h) => `${h.nombre} ${h.apellido}`.toLowerCase().includes(texto) || h.dni.includes(texto)
+      (h) => `${h.nombre} ${h.apellido}`.toLowerCase().includes(texto) ||
+        `${h.apellido} ${h.nombre}`.toLowerCase().includes(texto) || h.dni.includes(texto)
     );
   });
 

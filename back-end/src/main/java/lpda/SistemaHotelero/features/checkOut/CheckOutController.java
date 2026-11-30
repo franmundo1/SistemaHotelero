@@ -70,19 +70,4 @@ public class CheckOutController {
         CheckOutResponseDTO response = checkOutService.registrar(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-    @Operation(
-            summary = "Eliminar check-out",
-            description = "Elimina un registro de check-out utilizando su identificador externo"
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Check-out eliminado correctamente"),
-            @ApiResponse(responseCode = "404", description = "Check-out no encontrado")
-    })
-    @DeleteMapping("/{idExterno}")
-    public ResponseEntity<Void> delete(
-            @PathVariable UUID idExterno
-    ) {
-        checkOutService.delete(idExterno);
-        return ResponseEntity.noContent().build();
-    }
 }

@@ -8,7 +8,6 @@ import lpda.SistemaHotelero.features.reservas.ReservaRepository;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
@@ -17,6 +16,7 @@ import java.util.Set;
 public class NochesMetrica implements MetricaStrategy {
 
     private final ReservaRepository reservaRepository;
+    private final HabitacionesGrafico habitacionesGrafico;
 
     @Override
     public TipoMetrica tipo() {
@@ -31,11 +31,13 @@ public class NochesMetrica implements MetricaStrategy {
     // Noches vendidas: las reservas canceladas no cuentan
     @Override
     public List<PuntoDato> calcular(GraficoRequestDTO consulta, AgrupacionStrategy agrupacion) {
-        List<RegistroGrafico> registros = reservaRepository.findByFechaEntradaBetween(consulta.getFechaDesde(), consulta.getFechaHasta())
+        List<RegistroGrafico> registros = reservaRepository.findReservasConNochesEnPeriodo(consulta.getFechaDesde(), consulta.getFechaHasta())
                 .stream()
                 .filter(reserva -> !"CANCELADA".equalsIgnoreCase(reserva.getEstado()))
-                .map(reserva -> new RegistroGrafico(reserva, null, null,
-                        BigDecimal.valueOf(ChronoUnit.DAYS.between(reserva.getFechaEntrada(), reserva.getFechaSalida()))))
+                .flatMap(reserva -> (habitacionesGrafico.agrupaHabitacion(agrupacion)
+                        ? habitacionesGrafico.porReserva(reserva, agrupacion, true, consulta.getFechaDesde(), consulta.getFechaHasta())
+                        : List.of(new RegistroGrafico(reserva, null, null,
+                        habitacionesGrafico.contarNoches(reserva.getFechaEntrada(), reserva.getFechaSalida(), consulta.getFechaDesde(), consulta.getFechaHasta())))).stream())
                 .toList();
 
         return PuntoDato.agrupar(registros, agrupacion);
