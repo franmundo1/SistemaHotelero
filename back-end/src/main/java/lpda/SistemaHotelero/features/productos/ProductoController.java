@@ -13,6 +13,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import lpda.SistemaHotelero.features.usuarios.UsuarioEntity;
+import lpda.SistemaHotelero.features.productos.DTO.IngresoStockRequestDTO;
 
 @RestController
 @RequestMapping("/api/productos")
@@ -24,6 +27,23 @@ import java.util.UUID;
 public class ProductoController {
 
     private final ProductoService productoService;
+
+    @GetMapping("/admin")
+    public ResponseEntity<List<ProductoResponseDTO>> listarAdministracion() {
+        return ResponseEntity.ok(productoService.listarAdministracion());
+    }
+
+    @PostMapping("/{idExterno}/ingresos-stock")
+    public ResponseEntity<ProductoResponseDTO> ingresarStock(@PathVariable UUID idExterno,
+            @Valid @RequestBody IngresoStockRequestDTO dto, @AuthenticationPrincipal UsuarioEntity usuario) {
+        return ResponseEntity.ok(productoService.ingresarStock(idExterno, dto.getCantidad(), usuario));
+    }
+
+    @PatchMapping("/{idExterno}/datos")
+    public ResponseEntity<ProductoResponseDTO> actualizarDatos(@PathVariable UUID idExterno,
+            @Valid @RequestBody ProductoRequestDTO dto) {
+        return ResponseEntity.ok(productoService.actualizarDatos(idExterno, dto));
+    }
     @Operation(
             summary = "Crear producto",
             description = "Registra un nuevo producto disponible para consumos dentro del hotel"

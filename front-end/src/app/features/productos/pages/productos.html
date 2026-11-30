@@ -1,0 +1,83 @@
+<section class="productos">
+  <header class="encabezado">
+    <div>
+      <p class="seccion">Consumos y stock</p>
+      <h1>Productos</h1>
+      <p class="descripcion">{{ esAdmin ? 'Administrá el catálogo y controlá el stock de los productos.' : 'Consultá los productos disponibles y agregá unidades al stock.' }}</p>
+    </div>
+    <div class="acciones-encabezado">
+      <button type="button" class="secundario" (click)="cargar()" [disabled]="cargando()">Actualizar</button>
+      @if (esAdmin) { <button type="button" class="principal" (click)="abrirFormulario()">Nuevo producto</button> }
+    </div>
+  </header>
+
+  @if (mensaje()) { <div class="aviso exito" role="status">{{ mensaje() }} <button type="button" (click)="mensaje.set('')" aria-label="Cerrar aviso">×</button></div> }
+  @if (error()) { <div class="aviso error" role="alert">{{ error() }} <button type="button" (click)="error.set('')" aria-label="Cerrar aviso">×</button></div> }
+
+  <div class="filtros">
+    <label>Buscar producto<input type="search" placeholder="Nombre del producto" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)"></label>
+    <label>Categoría<select [ngModel]="categoria()" (ngModelChange)="categoria.set($event)"><option value="">Todas</option><option value="BEBIDA">Bebida</option><option value="SNACK">Snack</option><option value="OTRO">Otro</option></select></label>
+    @if (esAdmin) { <label>Estado<select [ngModel]="estado()" (ngModelChange)="estado.set($event)"><option value="">Todos</option><option value="true">Activos</option><option value="false">Inactivos</option></select></label> }
+  </div>
+
+  @if (cargando()) { <div class="vacio">Cargando productos...</div> }
+  @else if (!filtrados().length) { <div class="vacio">No hay productos para mostrar.</div> }
+  @else {
+    <div class="tabla-contenedor"><table>
+      <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (producto of filtrados(); track producto.idExterno) {
+          <tr [class.inactivo]="!producto.activo">
+            <td data-label="Producto" class="nombre">{{ producto.nombre }}</td>
+            <td data-label="Categoría">{{ producto.categoria }}</td>
+            <td data-label="Precio">{{ producto.precio | currency:'ARS':'symbol':'1.2-2' }}</td>
+            <td data-label="Stock"><span [class.stock-bajo]="producto.stock <= 5">{{ producto.stock }} unidades</span></td>
+            <td data-label="Estado"><span class="estado" [class.estado-inactivo]="!producto.activo">{{ producto.activo ? 'Activo' : 'Inactivo' }}</span></td>
+            <td data-label="Acciones"><div class="acciones-fila">
+              @if (producto.activo) { <button type="button" class="accion" (click)="abrirStock(producto)">Agregar stock</button> }
+              @if (esAdmin) {
+                <button type="button" class="accion" (click)="abrirFormulario(producto)">Editar</button>
+                @if (producto.activo) { <button type="button" class="accion peligro" (click)="productoDesactivar.set(producto); errorModal.set('')">Desactivar</button> }
+                @else { <button type="button" class="accion" [disabled]="guardando()" (click)="cambiarEstado(producto, true)">Activar</button> }
+              }
+            </div></td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+  }
+</section>
+
+@if (formularioAbierto()) {
+  <div class="fondo" (click)="cerrar()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-producto" (click)="$event.stopPropagation()">
+    <p class="seccion">Productos</p><h2 id="titulo-producto">{{ editando() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+    <form #form="ngForm" (ngSubmit)="guardar(form)">
+      <label>Nombre<input name="nombre" [(ngModel)]="datos.nombre" required minlength="2" maxlength="80" placeholder="Ej. Agua mineral"></label>
+      <div class="campos">
+        <label>Categoría<select name="categoria" [(ngModel)]="datos.categoria" required><option value="BEBIDA">Bebida</option><option value="SNACK">Snack</option><option value="OTRO">Otro</option></select></label>
+        <label>Precio<input type="number" name="precio" [(ngModel)]="datos.precio" required min="0.01" step="0.01"></label>
+      </div>
+      @if (!editando()) { <label>Stock inicial<input type="number" name="stock" [(ngModel)]="datos.stock" required min="0" step="1"></label> }
+      @if (errorModal()) { <p class="error-form" role="alert">{{ errorModal() }}</p> }
+      <div class="acciones-modal"><button type="button" class="secundario" (click)="cerrar()" [disabled]="guardando()">Cancelar</button><button class="principal" type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando...' : 'Guardar producto' }}</button></div>
+    </form>
+  </section></div>
+}
+@if (productoStock(); as producto) {
+  <div class="fondo" (click)="cerrar()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-stock" (click)="$event.stopPropagation()">
+    <p class="seccion">Ingreso de stock</p><h2 id="titulo-stock">{{ producto.nombre }}</h2>
+    <p class="descripcion">Stock actual: <strong>{{ producto.stock }} unidades</strong></p>
+    <form (ngSubmit)="sumarStock()"><label>Unidades a agregar<input type="number" name="cantidad" [(ngModel)]="cantidad" required min="1" step="1" placeholder="Ej. 10"></label>
+      @if (errorModal()) { <p class="error-form" role="alert">{{ errorModal() }}</p> }
+      <div class="acciones-modal"><button type="button" class="secundario" (click)="cerrar()" [disabled]="guardando()">Cancelar</button><button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando...' : 'Agregar stock' }}</button></div>
+    </form>
+  </section></div>
+}
+@if (productoDesactivar(); as producto) {
+  <div class="fondo" (click)="cerrar()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-desactivar" (click)="$event.stopPropagation()">
+    <p class="seccion">Productos</p><h2 id="titulo-desactivar">¿Desactivar producto?</h2>
+    <p>El producto <strong>{{ producto.nombre }}</strong> dejará de aparecer en los nuevos consumos. Podrás volver a activarlo más adelante.</p>
+    @if (errorModal()) { <p class="error-form" role="alert">{{ errorModal() }}</p> }
+    <div class="acciones-modal"><button type="button" class="secundario" (click)="cerrar()" [disabled]="guardando()">Cancelar</button><button type="button" class="boton-peligro" (click)="cambiarEstado(producto, false)" [disabled]="guardando()">Desactivar</button></div>
+  </section></div>
+}

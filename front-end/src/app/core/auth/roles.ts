@@ -34,6 +34,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       { texto: 'Check-in', ruta: '/check-in', roles: RECEPCION },
       { texto: 'Check-out', ruta: '/check-out', roles: RECEPCION },
       { texto: 'Consumos', ruta: '/consumos', roles: RECEPCION },
+      { texto: 'Productos', ruta: '/productos', roles: RECEPCION },
     ],
   },
   {

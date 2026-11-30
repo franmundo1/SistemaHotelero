@@ -79,6 +79,13 @@ export const routes: Routes = [
     data: { roles: RECEPCION },
   },
   {
+    path: 'productos',
+    loadComponent: () => import('./features/productos/pages/productos').then((m) => m.Productos),
+    title: 'Productos',
+    canActivate: [authGuard, rolGuard],
+    data: { roles: RECEPCION },
+  },
+  {
     path: 'check-in',
     loadComponent: () => import('./features/check-in/pages/check-in').then((m) => m.RegistrarCheckIn),
     title: 'Registrar check-in',
