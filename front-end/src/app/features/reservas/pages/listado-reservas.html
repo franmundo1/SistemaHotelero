@@ -74,6 +74,7 @@
             <th>Total</th>
             <th>Estado</th>
             <th class="acciones">Pagos</th>
+            <th class="acciones">Estadía</th>
             <th class="acciones">Cancelar</th>
           </tr>
         </thead>
@@ -116,6 +117,11 @@
                 >
                   Ver pagos
                 </a>
+              </td>
+              <td class="acciones" data-label="Estadía">
+                @if (reserva.estado === 'CONFIRMADA' || reserva.estado === 'EN_CURSO') {
+                  <a class="accion-pagos" [routerLink]="['/reservas', reserva.idExterno, 'extension']">Extender</a>
+                } @else { <span class="sin-accion">—</span> }
               </td>
               <td class="acciones" data-label="Cancelar">
                 @if (puedeCancelar(reserva)) {

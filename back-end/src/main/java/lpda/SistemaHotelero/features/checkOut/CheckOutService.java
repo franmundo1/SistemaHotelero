@@ -15,6 +15,8 @@ import lpda.SistemaHotelero.features.pagos.PagoEntity;
 import lpda.SistemaHotelero.features.pagos.PagoRepository;
 import lpda.SistemaHotelero.features.reservas.ReservaEntity;
 import lpda.SistemaHotelero.features.reservas.ReservaRepository;
+import lpda.SistemaHotelero.features.reservas.ReservaHabitacionRepository;
+import lpda.SistemaHotelero.features.reservas.ExtensionService;
 import lpda.SistemaHotelero.features.usuarios.UsuarioEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class CheckOutService {
     private final CheckInRepository checkInRepository;
     private final PagoRepository pagoRepository;
     private final ConsumoService consumoService;
+    private final ReservaHabitacionRepository periodos;
 
     public CheckOutService(
             CheckOutRepository checkOutRepository,
@@ -42,7 +45,8 @@ public class CheckOutService {
             HabitacionRepository habitacionRepository,
             CheckInRepository checkInRepository,
             PagoRepository pagoRepository,
-            ConsumoService consumoService
+            ConsumoService consumoService,
+            ReservaHabitacionRepository periodos
     ) {
         this.checkOutRepository = checkOutRepository;
         this.checkOutMapper = checkOutMapper;
@@ -51,6 +55,7 @@ public class CheckOutService {
         this.checkInRepository = checkInRepository;
         this.pagoRepository=pagoRepository;
         this.consumoService=consumoService;
+        this.periodos=periodos;
     }
 
     @Transactional(readOnly = true)
@@ -63,11 +68,15 @@ public class CheckOutService {
 
     @Transactional
     public CheckOutResponseDTO registrar(CheckOutRequestDTO dto) {
-        ReservaEntity reserva = reservaRepository.findByIdExterno(dto.getIdReservaExterno())
+        ReservaEntity reserva = reservaRepository.findLockedByIdExterno(dto.getIdReservaExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva no encontrada con ID externo: " + dto.getIdReservaExterno()));
 
         if (!"EN_CURSO".equalsIgnoreCase(reserva.getEstado())) {
             throw new BadRequestException("Solo se puede hacer check-out de reservas EN_CURSO");
+        }
+
+        if (periodos.findByReservaIdReservaOrderByFechaEntradaAsc(reserva.getIdReserva()).stream().anyMatch(p -> !p.isTrasladoConfirmado())) {
+            throw new BadRequestException("Hay un traslado pendiente de confirmar para esta reserva");
         }
 
         if (!checkInRepository.existsByReserva_IdExterno(reserva.getIdExterno())) {
@@ -85,7 +94,8 @@ public class CheckOutService {
 
         BigDecimal totalEstadia = reserva.getTotalEstadia();
         BigDecimal totalConsumos = consumoService.calcularTotalConsumosPorReserva(reserva.getIdExterno());
-        BigDecimal anticipo = reserva.getAnticipo();
+        BigDecimal anticipo = pagoRepository.findByReserva_IdExterno(reserva.getIdExterno()).stream()
+                .map(PagoEntity::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalFinal = totalEstadia.add(totalConsumos);
         BigDecimal montoFinal = totalFinal.subtract(anticipo);
@@ -146,7 +156,8 @@ public class CheckOutService {
 
         BigDecimal totalEstadia = reserva.getTotalEstadia();
         BigDecimal totalConsumos = consumoService.calcularTotalConsumosPorReserva(reserva.getIdExterno());
-        BigDecimal anticipo = reserva.getAnticipo();
+        BigDecimal anticipo = pagoRepository.findByReserva_IdExterno(reserva.getIdExterno()).stream()
+                .map(PagoEntity::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalFinal = totalEstadia.add(totalConsumos);
         BigDecimal saldoPendiente = totalFinal.subtract(anticipo);
@@ -163,6 +174,8 @@ public class CheckOutService {
                 .anticipo(anticipo)
                 .totalFinal(totalFinal)
                 .saldoPendiente(saldoPendiente)
+                .periodos(periodos.findByReservaIdReservaOrderByFechaEntradaAsc(reserva.getIdReserva()).stream()
+                    .map(p -> new ExtensionService.Periodo(p.getHabitacion().getNumero(), p.getFechaEntrada(), p.getFechaSalida(), p.getPrecioPorNoche(), p.isTrasladoConfirmado())).toList())
                 .build();
     }
 }

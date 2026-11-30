@@ -16,6 +16,8 @@ import lpda.SistemaHotelero.features.reservas.DTO.ReservaResponseDTO;
 import lpda.SistemaHotelero.features.usuarios.UsuarioEntity;
 import lpda.SistemaHotelero.features.usuarios.UsuarioRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,11 +55,12 @@ public class ReservaService {
         this.pagoRepository=pagoRepository;
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReservaResponseDTO crearReserva(ReservaRequestDTO dto) {
         HuespedEntity huesped = huespedRepository.findByIdExterno(dto.getIdHuespedExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Huesped no encontrado con ID externo: " + dto.getIdHuespedExterno()));
 
-        HabitacionEntity habitacion = habitacionRepository.findByNumero(dto.getNumeroHabitacion())
+        HabitacionEntity habitacion = habitacionRepository.findLockedByNumero(dto.getNumeroHabitacion())
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con número: " + dto.getNumeroHabitacion()));
 
         if (dto.getCantidadPersonas() == null) {
@@ -105,7 +108,7 @@ public class ReservaService {
                 dto.getFechaSalida()
         );
 
-        if (existeSolapamiento) {
+        if (existeSolapamiento || reservaRepository.existePeriodoSolapado(habitacion.getIdHabitacion(), null, dto.getFechaEntrada(), dto.getFechaSalida())) {
             throw new BadRequestException("La habitación ya tiene una reserva activa en ese rango de fechas");
         }
         long cantidadNoches = ChronoUnit.DAYS.between(
@@ -186,14 +189,17 @@ public class ReservaService {
         return reservaMapper.toDTO(reserva);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReservaResponseDTO actualizarReserva(
             UUID idExterno,
             ReservaRequestDTO dto
     ) {
-        ReservaEntity reserva = reservaRepository.findByIdExterno(idExterno)
+        ReservaEntity reserva = reservaRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva no encontrada con ID externo: " + idExterno));
 
-        HabitacionEntity habitacion = habitacionRepository.findByNumero(dto.getNumeroHabitacion())
+        if (!"CONFIRMADA".equalsIgnoreCase(reserva.getEstado())) throw new BadRequestException("Solo se pueden editar reservas confirmadas");
+        if (reservaRepository.tienePeriodos(reserva.getIdReserva())) throw new BadRequestException("Las reservas extendidas no se pueden editar desde este formulario");
+        HabitacionEntity habitacion = habitacionRepository.findLockedByNumero(dto.getNumeroHabitacion())
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con número: " + dto.getNumeroHabitacion()));
 
         if (dto.getCantidadPersonas() == null) {
@@ -247,7 +253,7 @@ public class ReservaService {
                 dto.getFechaSalida()
         );
 
-        if (existeSolapamiento) {
+        if (existeSolapamiento || reservaRepository.existePeriodoSolapado(habitacion.getIdHabitacion(), reserva.getIdReserva(), dto.getFechaEntrada(), dto.getFechaSalida())) {
             throw new BadRequestException("La habitación ya tiene una reserva activa en ese rango de fechas");
         }
 
@@ -299,8 +305,9 @@ public class ReservaService {
 
         reservaRepository.delete(reserva);
     }
+    @Transactional
     public ReservaResponseDTO cancelarReserva(UUID idExterno, String motivoCancelacion) {
-        ReservaEntity reserva = reservaRepository.findByIdExterno(idExterno)
+        ReservaEntity reserva = reservaRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva no encontrada con ID externo: " + idExterno));
 
         if ("FINALIZADA".equalsIgnoreCase(reserva.getEstado())) {

@@ -1,0 +1,41 @@
+<section class="pagina">
+  <a routerLink="/reservas" class="volver">← Volver a reservas</a>
+  <header><p class="seccion">Gestión de reservas</p><h1>Extender estadía</h1><p>Consultá las noches adicionales y elegí una habitación disponible.</p></header>
+  @if (error()) { <p class="aviso error" role="alert">{{ error() }}</p> }
+  @if (mensaje()) { <p class="aviso exito" role="status">{{ mensaje() }}</p> }
+  @if (reserva(); as reserva) {
+    <div class="resumen">
+      <div><small>Huésped</small><strong>{{ reserva.huesped }}</strong></div>
+      <div><small>Habitación actual</small><strong>{{ reserva.habitacion }}</strong></div>
+      <div><small>Salida actual</small><strong>{{ reserva.fechaSalida | date:'dd/MM/yyyy' }}</strong></div>
+      <div><small>Total estadía</small><strong>{{ reserva.totalEstadia | currency:'ARS' }}</strong></div>
+    </div>
+    @if (periodos().length) {
+      <section class="panel"><h2>Habitaciones de la estadía</h2>
+        @for (periodo of periodos(); track $index) {
+          <div class="periodo"><span>Habitación <strong>{{ periodo.habitacion }}</strong> · {{ periodo.entrada | date:'dd/MM/yyyy' }} al {{ periodo.salida | date:'dd/MM/yyyy' }}</span><span>{{ periodo.precioPorNoche | currency:'ARS' }} / noche @if (!periodo.trasladoConfirmado) { · <strong>Pendiente de traslado</strong> }</span></div>
+        }
+        @if (reserva.estado === 'EN_CURSO' && hayTrasladoPendiente()) { <button type="button" class="secundario" (click)="trasladar()" [disabled]="cargando()">Confirmar traslado pendiente</button> }
+      </section>
+    }
+    <section class="panel"><h2>Consultar extensión</h2>
+      <form (ngSubmit)="consultar()"><label>Nueva fecha de salida<input type="date" name="fechaSalida" [(ngModel)]="fechaSalida" (ngModelChange)="simulacion.set(null)" required></label><button class="principal" type="submit" [disabled]="cargando()">{{ cargando() ? 'Consultando...' : 'Consultar disponibilidad' }}</button></form>
+    </section>
+    @if (simulacion(); as resultado) {
+      <section class="panel"><h2>Opciones para {{ resultado.noches }} noche(s)</h2>
+        @if (resultado.actual; as actual) {
+          <p>La habitación actual está disponible para las noches adicionales.</p>
+          <ng-container [ngTemplateOutlet]="opcion" [ngTemplateOutletContext]="{ $implicit: actual, misma: true }" />
+        } @else {
+          <p>La habitación actual no está disponible. Podés elegir una alternativa.</p>
+          @for (alternativa of resultado.alternativas; track alternativa.numero) {
+            <ng-container [ngTemplateOutlet]="opcion" [ngTemplateOutletContext]="{ $implicit: alternativa, misma: false }" />
+          } @empty { <p>No hay habitaciones disponibles para ese período.</p> }
+        }
+      </section>
+    }
+  }
+</section>
+<ng-template #opcion let-habitacion let-misma="misma">
+  <div class="opcion"><div><strong>Habitación {{ habitacion.numero }}</strong><p>{{ habitacion.tipo }} · {{ habitacion.capacidad }} persona(s) · {{ habitacion.precioPorNoche | currency:'ARS' }} / noche</p>@if (!misma) { <p>Diferencia por noche: {{ habitacion.diferenciaPorNoche | currency:'ARS' }}</p> }<p>Adicional: <strong>{{ habitacion.adicional | currency:'ARS' }}</strong> · Total estadía: <strong>{{ habitacion.totalEstadia | currency:'ARS' }}</strong> · Saldo estimado: <strong>{{ habitacion.saldoPendiente | currency:'ARS' }}</strong></p>@if (!misma) { <small>El cambio de habitación se confirma el día del traslado. La cuenta sigue siendo la misma.</small> }</div><button class="principal" type="button" (click)="confirmar(habitacion)" [disabled]="cargando()">{{ misma ? 'Confirmar extensión' : 'Elegir habitación' }}</button></div>
+</ng-template>

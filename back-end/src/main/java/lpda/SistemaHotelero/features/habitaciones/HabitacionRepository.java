@@ -12,11 +12,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface HabitacionRepository extends JpaRepository<HabitacionEntity, Long> {
 
     Optional<HabitacionEntity> findByNumero(String numero);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<HabitacionEntity> findLockedByNumero(String numero);
 
     boolean existsByNumero(String numero);
 
@@ -65,9 +70,13 @@ public interface HabitacionRepository extends JpaRepository<HabitacionEntity, Lo
         SELECT r.habitacion.idHabitacion
         FROM ReservaEntity r
         WHERE r.estado NOT IN ('CANCELADA', 'FINALIZADA')
+        AND NOT EXISTS (SELECT p.id FROM ReservaHabitacionEntity p WHERE p.reserva = r)
         AND :fechaEntrada < r.fechaSalida
         AND :fechaSalida > r.fechaEntrada
     )
+    AND NOT EXISTS (SELECT p.id FROM ReservaHabitacionEntity p WHERE p.habitacion = h
+        AND p.reserva.estado NOT IN ('CANCELADA', 'FINALIZADA')
+        AND :fechaEntrada < p.fechaSalida AND :fechaSalida > p.fechaEntrada)
     """)
     List<HabitacionEntity> findDisponiblesPorRangoDeFechas(
             @Param("fechaEntrada") LocalDate fechaEntrada,

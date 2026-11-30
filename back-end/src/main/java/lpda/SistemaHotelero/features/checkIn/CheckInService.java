@@ -49,7 +49,7 @@ public class CheckInService {
 
     @Transactional
     public CheckInResponseDTO guardarCheck(CheckInRequestDTO dto) {
-        ReservaEntity reserva = reservaRepository.findByIdExterno(dto.getIdReservaExterno())
+        ReservaEntity reserva = reservaRepository.findLockedByIdExterno(dto.getIdReservaExterno())
                 .orElseThrow(() -> new ResourceNotFoundException("Reserva no encontrada con ID externo: " + dto.getIdReservaExterno()));
 
         LocalDate hoy = LocalDate.now();

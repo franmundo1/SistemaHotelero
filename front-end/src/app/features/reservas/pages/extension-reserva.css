@@ -1,0 +1,17 @@
+.pagina { width: min(1050px, calc(100% - 2rem)); margin: auto; padding: 2rem 0; }
+.volver { color: var(--color-acento); font-weight: 700; text-decoration: none; }
+header { margin: 1.5rem 0; } h1 { margin: .3rem 0; font-size: clamp(1.8rem, 4vw, 2.5rem); } header p { color: var(--color-texto-suave); }
+.seccion { color: var(--color-acento); font-size: .8rem; text-transform: uppercase; font-weight: 800; letter-spacing: .08em; }
+.resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; background: var(--color-superficie); border: 1px solid var(--color-borde); padding: 1.2rem; }
+.resumen div { display: grid; gap: .25rem; } small { color: var(--color-texto-suave); }
+.panel { margin-top: 1.2rem; padding: 1.5rem; border: 1px solid var(--color-borde); border-radius: var(--radio-tarjeta); background: white; }
+h2 { margin: 0 0 1rem; font-size: 1.25rem; } .panel p { color: var(--color-texto-secundario); }
+form { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; } label { display: grid; gap: .4rem; font-weight: 700; }
+input { border: 1px solid var(--color-borde); border-radius: var(--radio-control); padding: .7rem; font: inherit; }
+input:focus { outline: none; border-color: var(--color-acento); box-shadow: 0 0 0 3px var(--color-foco); }
+button { border: 0; border-radius: var(--radio-pildora); padding: .75rem 1rem; font: inherit; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .6; cursor: not-allowed; }.principal { background: var(--color-acento); color: white; }.principal:hover { background: var(--color-acento-oscuro); }
+.secundario { background: var(--color-borde); color: var(--color-texto); margin-top: 1rem; }
+.periodo, .opcion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--color-borde); padding: 1rem 0; }
+.opcion p { margin: .4rem 0; }.aviso { padding: .8rem 1rem; border-radius: var(--radio-control); }.error { background: var(--color-error-fondo); color: var(--color-error-texto); }.exito { background: var(--color-exito-fondo); color: var(--color-exito-texto); }
+@media(max-width: 700px) { .resumen { grid-template-columns: 1fr 1fr; }.periodo, .opcion { align-items: stretch; flex-direction: column; } form, form label, form button { width: 100%; } }

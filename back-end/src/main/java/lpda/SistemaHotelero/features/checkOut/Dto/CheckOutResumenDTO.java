@@ -5,6 +5,8 @@ import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.List;
+import lpda.SistemaHotelero.features.reservas.ExtensionService;
 
 @Getter
 @Builder
@@ -19,4 +21,5 @@ public class CheckOutResumenDTO {
     private BigDecimal anticipo;
     private BigDecimal totalFinal;
     private BigDecimal saldoPendiente;
+    private List<ExtensionService.Periodo> periodos;
 }
