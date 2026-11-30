@@ -39,7 +39,7 @@ public class ConsumoService {
             throw new BadRequestException("Solo se pueden cargar consumos a reservas EN_CURSO");
         }
 
-        ProductoEntity producto = productoService.buscarEntityPorIdExterno(dto.getIdProductoExterno());
+        ProductoEntity producto = productoService.buscarParaActualizar(dto.getIdProductoExterno());
 
         if (!Boolean.TRUE.equals(producto.getActivo())) {
             throw new BadRequestException("El producto no está activo");
@@ -120,7 +120,7 @@ public class ConsumoService {
             throw new BadRequestException("No se pueden eliminar consumos de una reserva " + estadoReserva);
         }
 
-        ProductoEntity producto = consumo.getProducto();
+        ProductoEntity producto = productoService.buscarParaActualizar(consumo.getProducto().getIdExterno());
         producto.setStock(producto.getStock() + consumo.getCantidad());
 
         consumoRepository.delete(consumo);

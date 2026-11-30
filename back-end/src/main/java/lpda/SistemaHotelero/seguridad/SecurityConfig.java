@@ -109,6 +109,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/canalesReserva/**").hasRole("ADMIN")
                         .requestMatchers("/api/acompanantes/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
 
+                        .requestMatchers(HttpMethod.GET, "/api/productos/admin").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/productos/*/ingresos-stock").hasAnyRole("ADMIN", "RECEPCIONISTA")
                         .requestMatchers(HttpMethod.GET, "/api/productos/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
                         .requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
