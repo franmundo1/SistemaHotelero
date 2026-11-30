@@ -8,6 +8,7 @@ import lpda.SistemaHotelero.features.habitaciones.enums.EstadoOcupacion;
 import lpda.SistemaHotelero.features.habitaciones.enums.TipoHabitacion;
 import lpda.SistemaHotelero.features.reservas.ReservaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -46,8 +47,9 @@ public class HabitacionService {
         return habitacionMapper.toResponseDTO(habitacionGuardada);
     }
 
+    @Transactional
     public HabitacionResponseDTO update(UUID idExterno, HabitacionRequestDTO requestDTO) {
-        HabitacionEntity habitacionExistente = habitacionRepository.findByIdExterno(idExterno)
+        HabitacionEntity habitacionExistente = habitacionRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con id: " + idExterno));
 
         habitacionRepository.findByNumero(requestDTO.getNumero())
@@ -57,6 +59,7 @@ public class HabitacionService {
                     }
                 });
 
+        validarCambios(habitacionExistente, requestDTO.getCapacidad(), requestDTO.getActiva());
         habitacionExistente.setNumero(requestDTO.getNumero());
         habitacionExistente.setTipo(requestDTO.getTipo());
         habitacionExistente.setCapacidad(requestDTO.getCapacidad());
@@ -70,8 +73,9 @@ public class HabitacionService {
         return habitacionMapper.toResponseDTO(habitacionActualizada);
     }
 
+    @Transactional
     public void deleteById(UUID idExterno) {
-        HabitacionEntity habitacion = habitacionRepository.findByIdExterno(idExterno)
+        HabitacionEntity habitacion = habitacionRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con id: " + idExterno));
 
         if (!Boolean.TRUE.equals(habitacion.getActiva())) {
@@ -86,9 +90,12 @@ public class HabitacionService {
         habitacionRepository.save(habitacion);
     }
 
+    @Transactional
     public HabitacionResponseDTO patch (UUID idExterno, HabitacionPatchDTO patchDTO) {
-        HabitacionEntity habitacion = habitacionRepository.findByIdExterno(idExterno)
+        HabitacionEntity habitacion = habitacionRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con id: " + idExterno));
+
+        validarCambios(habitacion, patchDTO.getCapacidad(), patchDTO.getActiva());
 
         if (patchDTO.getNumero() != null) {
             habitacionRepository.findByNumero(patchDTO.getNumero())
@@ -188,13 +195,23 @@ public class HabitacionService {
         return habitacionMapper.toResponseDTO(habitacionRepository.save(habitacion));
     }
 
+    @Transactional
     public HabitacionResponseDTO cambiarActiva(UUID idExterno, Boolean activa) {
-        HabitacionEntity habitacion = habitacionRepository.findByIdExterno(idExterno)
+        HabitacionEntity habitacion = habitacionRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Habitación no encontrada con id: " + idExterno));
 
+        validarCambios(habitacion, null, activa);
         habitacion.setActiva(activa);
 
         return habitacionMapper.toResponseDTO(habitacionRepository.save(habitacion));
+    }
+
+    private void validarCambios(HabitacionEntity habitacion, Integer capacidad, Boolean activa) {
+        boolean cambiaCapacidad = capacidad != null && !capacidad.equals(habitacion.getCapacidad());
+        boolean desactiva = Boolean.FALSE.equals(activa) && Boolean.TRUE.equals(habitacion.getActiva());
+        if ((cambiaCapacidad || desactiva) && reservaRepository.existsReservaActivaOFutura(habitacion.getIdHabitacion())) {
+            throw new BadRequestException("No se puede cambiar la capacidad ni dar de baja la habitación porque tiene reservas confirmadas o en curso");
+        }
     }
     public List<HabitacionLimpiezaResponseDTO> findAllParaLimpieza() {
         return habitacionRepository.findByActivaTrueAndEstadoLimpiezaInOrderByNumeroAsc(
@@ -228,7 +245,7 @@ public class HabitacionService {
             throw new BadRequestException("La fecha de salida debe ser posterior a la fecha de entrada");
         }
 
-        return habitacionRepository.findDisponiblesPorRangoDeFechas(fechaEntrada, fechaSalida)
+        return habitacionRepository.findDisponiblesPorRangoDeFechas(fechaEntrada, fechaSalida, hoy)
                 .stream()
                 .map(habitacionMapper::toResponseDTO)
                 .toList();

@@ -21,7 +21,6 @@ public class ReservaRequestDTO {
     @NotBlank(message = "El número de habitación es obligatorio")
     private String numeroHabitacion;
 
-    @NotBlank(message = "El email del usuario creador es obligatorio")
     private String emailUsuarioCreador;
 
     @NotNull(message = "El canal de reserva es obligatorio")

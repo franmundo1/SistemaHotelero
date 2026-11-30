@@ -27,6 +27,9 @@ public interface HabitacionRepository extends JpaRepository<HabitacionEntity, Lo
 
     Optional<HabitacionEntity> findByIdExterno(UUID idExterno);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<HabitacionEntity> findLockedByIdExterno(UUID idExterno);
+
     boolean existsByIdExterno(UUID idExterno);
 
     void deleteByIdExterno(UUID idExterno);
@@ -65,7 +68,7 @@ public interface HabitacionRepository extends JpaRepository<HabitacionEntity, Lo
     SELECT h FROM HabitacionEntity h
     WHERE h.activa = true
     AND h.estadoOcupacion <> 'MANTENIMIENTO'
-    AND h.estadoLimpieza = 'LIMPIA'
+    AND (:fechaEntrada > :hoy OR (h.estadoLimpieza = 'LIMPIA' AND h.estadoOcupacion = 'DISPONIBLE'))
     AND h.idHabitacion NOT IN (
         SELECT r.habitacion.idHabitacion
         FROM ReservaEntity r
@@ -80,7 +83,12 @@ public interface HabitacionRepository extends JpaRepository<HabitacionEntity, Lo
     """)
     List<HabitacionEntity> findDisponiblesPorRangoDeFechas(
             @Param("fechaEntrada") LocalDate fechaEntrada,
-            @Param("fechaSalida") LocalDate fechaSalida
+            @Param("fechaSalida") LocalDate fechaSalida,
+            @Param("hoy") LocalDate hoy
     );
+
+    default List<HabitacionEntity> findDisponiblesPorRangoDeFechas(LocalDate fechaEntrada, LocalDate fechaSalida) {
+        return findDisponiblesPorRangoDeFechas(fechaEntrada, fechaSalida, LocalDate.now());
+    }
 
 }

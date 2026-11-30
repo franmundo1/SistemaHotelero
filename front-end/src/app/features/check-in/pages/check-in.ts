@@ -46,8 +46,9 @@ export class RegistrarCheckIn implements OnInit {
 
     this.reservasService.listarConfirmadas().subscribe({
       next: (reservas) => {
+        // Incluye ingresos atrasados mientras la reserva siga vigente.
         const reservasDeHoy = reservas.filter(
-          (reserva) => reserva.fechaEntrada === this.fechaHoy
+          (reserva) => reserva.fechaEntrada <= this.fechaHoy && reserva.fechaSalida > this.fechaHoy
         );
 
         this.reservas.set(reservasDeHoy);

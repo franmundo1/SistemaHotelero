@@ -70,8 +70,8 @@
       <table>
         <thead>
           <tr>
-            <th>Nombre</th>
             <th>Apellido</th>
+            <th>Nombre</th>
             <th>DNI</th>
             <th>Teléfono</th>
             <th>Email</th>
@@ -82,8 +82,8 @@
         <tbody>
           @for (huesped of huespedesFiltrados(); track huesped.idExterno) {
             <tr>
-              <td class="nombre" data-label="Nombre">{{ huesped.nombre }}</td>
-              <td data-label="Apellido">{{ huesped.apellido }}</td>
+              <td class="nombre" data-label="Apellido">{{ huesped.apellido }}</td>
+              <td data-label="Nombre">{{ huesped.nombre }}</td>
               <td data-label="DNI">{{ huesped.dni }}</td>
               <td data-label="Teléfono">{{ huesped.telefono || '-' }}</td>
               <td data-label="Email">{{ huesped.email }}</td>

@@ -16,6 +16,7 @@ import java.util.Set;
 public class ReservasMetrica implements MetricaStrategy {
 
     private final ReservaRepository reservaRepository;
+    private final HabitacionesGrafico habitacionesGrafico;
 
     @Override
     public TipoMetrica tipo() {
@@ -32,7 +33,9 @@ public class ReservasMetrica implements MetricaStrategy {
     public List<PuntoDato> calcular(GraficoRequestDTO consulta, AgrupacionStrategy agrupacion) {
         List<RegistroGrafico> registros = reservaRepository.findByFechaEntradaBetween(consulta.getFechaDesde(), consulta.getFechaHasta())
                 .stream()
-                .map(reserva -> new RegistroGrafico(reserva, null, null, BigDecimal.ONE))
+                .flatMap(reserva -> (habitacionesGrafico.agrupaHabitacion(agrupacion)
+                        ? habitacionesGrafico.porReserva(reserva, agrupacion, false, consulta.getFechaDesde(), consulta.getFechaHasta())
+                        : List.of(new RegistroGrafico(reserva, null, null, BigDecimal.ONE))).stream())
                 .toList();
 
         return PuntoDato.agrupar(registros, agrupacion);

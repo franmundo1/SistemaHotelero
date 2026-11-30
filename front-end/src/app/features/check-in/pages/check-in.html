@@ -4,7 +4,7 @@
       <p class="check-in__seccion">Estadía y cierre</p>
       <h1>Registrar check-in</h1>
       <p>
-        Seleccioná una reserva confirmada con fecha de entrada para hoy.
+        Seleccioná una reserva confirmada que ya haya comenzado y siga vigente.
       </p>
     </div>
 
@@ -62,7 +62,7 @@
     </div>
   } @else if (reservas().length === 0) {
     <div class="mensaje">
-      <p>No hay reservas confirmadas con ingreso para hoy.</p>
+      <p>No hay reservas confirmadas vigentes para hacer el check-in.</p>
     </div>
   } @else {
     <form class="formulario-check-in" [formGroup]="formulario" (ngSubmit)="registrar()">

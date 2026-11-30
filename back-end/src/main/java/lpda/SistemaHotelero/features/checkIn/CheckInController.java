@@ -55,19 +55,4 @@ public class CheckInController {
         CheckInResponseDTO response = checkInService.guardarCheck(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-    @Operation(
-            summary = "Eliminar check-in",
-            description = "Elimina un registro de check-in utilizando su identificador externo"
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Check-in eliminado correctamente"),
-            @ApiResponse(responseCode = "404", description = "Check-in no encontrado")
-    })
-    @DeleteMapping("/{idExterno}")
-    public ResponseEntity<Void> delete(
-            @PathVariable UUID idExterno
-    ) {
-        checkInService.delete(idExterno);
-        return ResponseEntity.noContent().build();
-    }
 }
