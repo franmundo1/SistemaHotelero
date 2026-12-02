@@ -7,7 +7,7 @@ export interface CanalReserva {
   tipo: string;
 }
 
-// Cuerpo que espera el back para crear (ReservaRequestDTO)
+
 export interface ReservaRequest {
   idHuespedExterno:      string;
   numeroHabitacion:      string;
@@ -22,6 +22,7 @@ export interface ReservaRequest {
 
 export interface Reserva {
   idExterno:         string;
+  idHuespedExterno: string;
   huesped:           string;
   habitacion:        string;
   usuarioCreador:    string;

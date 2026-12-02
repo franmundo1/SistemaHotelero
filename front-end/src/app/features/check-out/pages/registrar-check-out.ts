@@ -34,7 +34,7 @@ export class RegistrarCheckOut implements OnInit {
 
   readonly formulario = this.formBuilder.nonNullable.group({
     idReservaExterno: ['', Validators.required],
-    montoAbonado: [0, [Validators.required, Validators.min(0.01)]],
+    montoAbonado: [0, [Validators.required, Validators.min(0)]],
     metodoPago: ['EFECTIVO', Validators.required],
     observaciones: [''],
   });

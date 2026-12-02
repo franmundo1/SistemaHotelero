@@ -16,7 +16,6 @@ public class PagoRequestDTO {
     @NotNull(message = "El ID de la reserva es obligatorio")
     private UUID idReserva;
 
-    @NotNull(message = "El ID del usuario es obligatorio")
     private UUID idUsuario;
 
     @NotNull(message = "El monto es obligatorio")

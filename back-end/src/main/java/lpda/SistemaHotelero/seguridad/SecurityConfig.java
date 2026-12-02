@@ -87,6 +87,7 @@ public class SecurityConfig {
 
 
                         .requestMatchers(HttpMethod.GET, "/api/reservas/**").hasAuthority("VER_RESERVAS")
+                        .requestMatchers(HttpMethod.POST, "/api/reservas/*/extension/**", "/api/reservas/*/extension").hasAuthority("ACTUALIZAR_RESERVA")
                         .requestMatchers(HttpMethod.POST, "/api/reservas/**").hasAuthority("CREAR_RESERVA")
                         .requestMatchers(HttpMethod.PUT, "/api/reservas/**").hasAuthority("ACTUALIZAR_RESERVA")
                         .requestMatchers(HttpMethod.PATCH, "/api/reservas/*/cancelar").hasAuthority("CANCELAR_RESERVA")
@@ -109,6 +110,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/canalesReserva/**").hasRole("ADMIN")
                         .requestMatchers("/api/acompanantes/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
 
+                        .requestMatchers(HttpMethod.GET, "/api/productos/admin").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/productos/*/ingresos-stock").hasAnyRole("ADMIN", "RECEPCIONISTA")
                         .requestMatchers(HttpMethod.GET, "/api/productos/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
                         .requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
@@ -122,6 +125,7 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/dashboard/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
 
+                        .requestMatchers("/api/reclamos/**").authenticated()
 
                         .anyRequest().hasRole("ADMIN")
                 )

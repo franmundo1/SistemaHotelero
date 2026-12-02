@@ -27,9 +27,14 @@ public final class TituloGrafico {
     }
 
     public static String armar(GraficoRequestDTO consulta) {
-        return TEXTOS.get(consulta.getMetrica().name())
+        String titulo = TEXTOS.get(consulta.getMetrica().name())
                 + " por " + TEXTOS.get(consulta.getAgruparPor().name())
                 + " (" + consulta.getFechaDesde().format(FORMATO)
                 + " al " + consulta.getFechaHasta().format(FORMATO) + ")";
+        if (consulta.getMetrica().name().equals("RESERVAS") &&
+                (consulta.getAgruparPor().name().equals("HABITACION") || consulta.getAgruparPor().name().equals("TIPO_HABITACION"))) {
+            titulo += " · Una reserva puede contar en varias categorías";
+        }
+        return titulo;
     }
 }

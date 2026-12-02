@@ -6,6 +6,7 @@ interface JwtPayload {
   roles: string[];
   nombre?: string;
   apellido?: string;
+  idExterno?: string;
   iat: number;
   exp: number;
 }
@@ -31,6 +32,10 @@ export class SesionService {
 
   readonly emailUsuario = computed(() => this.datosUsuario()?.sub ?? null);
 
+  readonly idUsuario = computed(
+  () => this.datosUsuario()?.idExterno ?? null
+);
+
   readonly nombreUsuario = computed(() => {
     const datos = this.datosUsuario();
 
@@ -46,7 +51,7 @@ export class SesionService {
 
   readonly autoridades = computed(() => this.datosUsuario()?.roles ?? []);
 
-  // Pantalla de inicio segun el rol: recepcion ve el dashboard, limpieza su listado
+
   readonly rutaInicio = computed(() =>
     this.tieneAlgunRol([ROLES.ADMIN, ROLES.RECEPCIONISTA]) ? '/dashboard' : '/limpieza'
   );
@@ -73,7 +78,7 @@ export class SesionService {
     return this.autoridades().includes(autoridad);
   }
 
-  // true si el usuario tiene al menos uno de los roles
+
   tieneAlgunRol(roles: string[]): boolean {
     return roles.find((rol) => this.tieneAutoridad(rol)) !== undefined;
   }

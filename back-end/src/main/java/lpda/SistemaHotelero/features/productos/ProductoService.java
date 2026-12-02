@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import lpda.SistemaHotelero.features.usuarios.UsuarioEntity;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +18,7 @@ public class ProductoService {
 
     private final ProductoRepository productoRepository;
     private final ProductoMapper productoMapper;
+    private final IngresoStockRepository ingresoStockRepository;
 
     @Transactional
     public ProductoResponseDTO crear(ProductoRequestDTO dto) {
@@ -39,13 +41,42 @@ public class ProductoService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProductoResponseDTO> listarAdministracion() {
+        return productoRepository.findAll().stream().map(productoMapper::toResponseDTO).toList();
+    }
+
+    @Transactional
+    public ProductoResponseDTO ingresarStock(UUID idExterno, int cantidad, UsuarioEntity usuario) {
+        if (cantidad <= 0) throw new BadRequestException("La cantidad debe ser mayor a cero");
+        ProductoEntity producto = buscarParaActualizar(idExterno);
+        if (!Boolean.TRUE.equals(producto.getActivo())) throw new BadRequestException("El producto no está activo");
+        if ((long) producto.getStock() + cantidad > Integer.MAX_VALUE) throw new BadRequestException("La cantidad supera el stock permitido");
+        producto.setStock(producto.getStock() + cantidad);
+        IngresoStockEntity ingreso = new IngresoStockEntity();
+        ingreso.setProducto(producto);
+        ingreso.setUsuario(usuario);
+        ingreso.setCantidad(cantidad);
+        ingresoStockRepository.save(ingreso);
+        return productoMapper.toResponseDTO(producto);
+    }
+
+    @Transactional(readOnly = true)
     public ProductoResponseDTO buscarPorIdExterno(UUID idExterno) {
         return productoMapper.toResponseDTO(buscarEntityPorIdExterno(idExterno));
     }
 
     @Transactional
     public ProductoResponseDTO actualizar(UUID idExterno, ProductoRequestDTO dto) {
-        ProductoEntity producto = buscarEntityPorIdExterno(idExterno);
+        return actualizarProducto(idExterno, dto, true);
+    }
+
+    @Transactional
+    public ProductoResponseDTO actualizarDatos(UUID idExterno, ProductoRequestDTO dto) {
+        return actualizarProducto(idExterno, dto, false);
+    }
+
+    private ProductoResponseDTO actualizarProducto(UUID idExterno, ProductoRequestDTO dto, boolean incluirStock) {
+        ProductoEntity producto = buscarParaActualizar(idExterno);
 
         productoRepository.findAll()
                 .stream()
@@ -59,8 +90,10 @@ public class ProductoService {
         producto.setNombre(dto.getNombre());
         producto.setCategoria(dto.getCategoria());
         producto.setPrecio(dto.getPrecio());
-        producto.setStock(dto.getStock());
-        producto.setActivo(dto.getActivo() != null ? dto.getActivo() : true);
+        if (incluirStock) {
+            producto.setStock(dto.getStock());
+            producto.setActivo(dto.getActivo() != null ? dto.getActivo() : true);
+        }
 
         ProductoEntity actualizado = productoRepository.save(producto);
 
@@ -69,7 +102,7 @@ public class ProductoService {
 
     @Transactional
     public ProductoResponseDTO cambiarActivo(UUID idExterno, Boolean activo) {
-        ProductoEntity producto = buscarEntityPorIdExterno(idExterno);
+        ProductoEntity producto = buscarParaActualizar(idExterno);
 
         producto.setActivo(activo);
 
@@ -78,7 +111,7 @@ public class ProductoService {
 
     @Transactional
     public void eliminar(UUID idExterno) {
-        ProductoEntity producto = buscarEntityPorIdExterno(idExterno);
+        ProductoEntity producto = buscarParaActualizar(idExterno);
 
         if (!Boolean.TRUE.equals(producto.getActivo())) {
             throw new BadRequestException("El producto ya se encuentra inactivo");
@@ -90,6 +123,11 @@ public class ProductoService {
 
     public ProductoEntity buscarEntityPorIdExterno(UUID idExterno) {
         return productoRepository.findByIdExterno(idExterno)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con ID externo: " + idExterno));
+    }
+
+    public ProductoEntity buscarParaActualizar(UUID idExterno) {
+        return productoRepository.findLockedByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con ID externo: " + idExterno));
     }
 }

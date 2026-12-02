@@ -1,0 +1,262 @@
+<section class="nuevo-reclamo">
+  <header class="nuevo-reclamo__encabezado">
+    <div>
+      <p class="nuevo-reclamo__seccion">
+        Seguimiento de atención
+      </p>
+
+      <h1>Nuevo reclamo</h1>
+
+      <p class="nuevo-reclamo__descripcion">
+        Registrá el inconveniente informado por un huésped.
+      </p>
+    </div>
+
+    <a
+      routerLink="/reclamos"
+      class="boton boton--secundario"
+    >
+      Volver a reclamos
+    </a>
+  </header>
+
+  @if (cargando()) {
+    <div class="mensaje">
+      <p>Cargando huéspedes y reservas...</p>
+    </div>
+  } @else if (error()) {
+    <div class="mensaje mensaje--error">
+      <p>{{ error() }}</p>
+
+      <button
+        type="button"
+        class="boton boton--principal"
+        (click)="cargarDatos()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <form
+      class="formulario"
+      [formGroup]="formulario"
+      (ngSubmit)="onGuardar()"
+    >
+      <div class="formulario__introduccion">
+        <span class="formulario__paso">1</span>
+
+        <div>
+          <h2>Huésped y reserva</h2>
+          <p>
+            Buscá al huésped y seleccioná la reserva relacionada con el reclamo.
+          </p>
+        </div>
+      </div>
+
+      <div class="campo campo--busqueda">
+        <label for="buscarHuesped">
+          Buscar huésped
+        </label>
+
+        <input
+          id="buscarHuesped"
+          type="search"
+          autocomplete="off"
+          placeholder="Nombre, apellido o DNI"
+          [value]="busquedaHuesped()"
+          (input)="onBuscarHuesped($event)"
+          (focus)="onEnfocarHuesped()"
+        />
+
+        @if (
+          mostrarResultadosHuesped()
+          && huespedesFiltrados().length > 0
+        ) {
+          <div class="resultados-huesped">
+            @for (
+              huesped of huespedesFiltrados();
+              track huesped.idExterno
+            ) {
+              <button
+                type="button"
+                class="resultado-huesped"
+                (click)="onSeleccionarHuesped(huesped)"
+              >
+                <strong>
+                  {{ huesped.apellido }}, {{ huesped.nombre }}
+                </strong>
+
+                <span>DNI {{ huesped.dni }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (
+          mostrarResultadosHuesped()
+          && busquedaHuesped()
+          && huespedesFiltrados().length === 0
+        ) {
+          <div class="resultados-huesped resultados-huesped--vacio">
+            No se encontraron huéspedes con reservas disponibles.
+          </div>
+        }
+
+        @if (
+          formulario.controls.idHuespedExterno.touched
+          && formulario.controls.idHuespedExterno.invalid
+        ) {
+          <small class="campo__error">
+            Seleccioná un huésped.
+          </small>
+        }
+      </div>
+
+      @if (huespedSeleccionado()) {
+        <div class="campo">
+          <label for="reserva">Reserva relacionada</label>
+
+          <select
+            id="reserva"
+            formControlName="idReservaExterno"
+          >
+            <option value="">
+              Seleccioná una reserva
+            </option>
+
+            @for (
+              reserva of reservasDelHuesped();
+              track reserva.idExterno
+            ) {
+              <option [value]="reserva.idExterno">
+                Habitación {{ reserva.habitacion }} ·
+                {{ mostrarTexto(reserva.estado) }} ·
+                {{ reserva.fechaEntrada | date: 'dd/MM/yyyy' }}
+                al
+                {{ reserva.fechaSalida | date: 'dd/MM/yyyy' }}
+              </option>
+            }
+          </select>
+
+          @if (
+            formulario.controls.idReservaExterno.touched
+            && formulario.controls.idReservaExterno.invalid
+          ) {
+            <small class="campo__error">
+              Seleccioná la reserva relacionada.
+            </small>
+          }
+        </div>
+      }
+
+      <div class="formulario__separador"></div>
+
+      <div class="formulario__introduccion">
+        <span class="formulario__paso">2</span>
+
+        <div>
+          <h2>Información del reclamo</h2>
+          <p>
+            Indicá el tipo de inconveniente, su prioridad y una descripción clara.
+          </p>
+        </div>
+      </div>
+
+      <div class="campos-dobles">
+        <div class="campo">
+          <label for="categoria">Categoría</label>
+
+          <select
+            id="categoria"
+            formControlName="categoria"
+          >
+            <option value="">Seleccioná una categoría</option>
+
+            @for (categoria of categorias; track categoria) {
+              <option [value]="categoria">
+                {{ mostrarTexto(categoria) }}
+              </option>
+            }
+          </select>
+
+          @if (
+            formulario.controls.categoria.touched
+            && formulario.controls.categoria.invalid
+          ) {
+            <small class="campo__error">
+              Seleccioná una categoría.
+            </small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="prioridad">Prioridad</label>
+
+          <select
+            id="prioridad"
+            formControlName="prioridad"
+          >
+            @for (prioridad of prioridades; track prioridad) {
+              <option [value]="prioridad">
+                {{ mostrarTexto(prioridad) }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="descripcion">Descripción</label>
+
+        <textarea
+          id="descripcion"
+          rows="6"
+          formControlName="descripcion"
+          placeholder="Describí qué informó el huésped y cualquier dato importante para resolverlo."
+        ></textarea>
+
+        <div class="campo__ayuda">
+          <span>
+            Incluí información útil para el empleado responsable.
+          </span>
+
+          <span>
+            {{ formulario.controls.descripcion.value.length }} caracteres
+          </span>
+        </div>
+
+        @if (
+          formulario.controls.descripcion.touched
+          && formulario.controls.descripcion.invalid
+        ) {
+          <small class="campo__error">
+            La descripción debe tener al menos 10 caracteres.
+          </small>
+        }
+      </div>
+
+      @if (errorGuardar()) {
+        <div class="mensaje mensaje--error">
+          {{ errorGuardar() }}
+        </div>
+      }
+
+      <div class="formulario__acciones">
+        <a
+          routerLink="/reclamos"
+          class="boton boton--secundario"
+        >
+          Cancelar
+        </a>
+
+        <button
+          type="submit"
+          class="boton boton--principal"
+          [disabled]="guardando()"
+        >
+          {{ guardando() ? 'Registrando...' : 'Registrar reclamo' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

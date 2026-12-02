@@ -15,7 +15,7 @@ public class CheckOutRequestDTO {
     private UUID idReservaExterno;
 
     @NotNull(message = "El monto abonado es obligatorio")
-    @DecimalMin(value = "0.01", message = "El monto abonado debe ser mayor a 0")
+    @DecimalMin(value = "0.00", message = "El monto abonado no puede ser negativo")
     private BigDecimal montoAbonado;
 
     @NotBlank(message = "El método de pago es obligatorio")

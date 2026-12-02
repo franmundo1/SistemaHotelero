@@ -43,6 +43,7 @@ public class JwtServiceImpl implements JwtService {
         if (userDetails instanceof UsuarioEntity usuario) {
             claims.put("nombre", usuario.getNombre());
             claims.put("apellido", usuario.getApellido());
+            claims.put("idExterno", usuario.getIdExterno().toString());
         }
 
         return buildToken(claims, userDetails, jwtExpiration);

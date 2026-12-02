@@ -43,8 +43,14 @@ import { DashboardService } from '../services/dashboard';
 
 // Fecha de hoy y del primer dia del mes en formato yyyy-mm-dd (el que usa el input date)
 const hoy = new Date();
-const HOY = hoy.toISOString().slice(0, 10);
-const PRIMERO_DEL_MES = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().slice(0, 10);
+const formatoFecha = (fecha: Date): string => {
+  const ano = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+};
+const HOY = formatoFecha(hoy);
+const PRIMERO_DEL_MES = formatoFecha(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
 
 // Solo se registran las piezas de Chart.js que usan estos graficos
 Chart.register(

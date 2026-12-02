@@ -39,6 +39,7 @@ public class ReservaMapper {
 
         return new ReservaResponseDTO(
                 reserva.getIdExterno(),
+                reserva.getHuesped().getIdExterno(),
                 reserva.getHuesped().getNombre(),
                 reserva.getHabitacion().getNumero(),
                 reserva.getUsuarioCreador().getNombre() + " " +
