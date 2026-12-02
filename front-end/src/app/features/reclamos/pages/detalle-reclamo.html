@@ -1,0 +1,413 @@
+<section class="detalle">
+  <header class="detalle__encabezado">
+    <div>
+      <p class="detalle__seccion">
+        Seguimiento de atención
+      </p>
+
+      <h1>Detalle del reclamo</h1>
+
+      <p class="detalle__descripcion">
+        Consultá el caso, su responsable y el historial de acciones.
+      </p>
+    </div>
+
+    <a
+      routerLink="/reclamos"
+      class="boton boton--secundario"
+    >
+      Volver a reclamos
+    </a>
+  </header>
+
+  @if (mensaje()) {
+    <div class="notificacion notificacion--exito">
+      <span>{{ mensaje() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar mensaje"
+        (click)="cerrarMensaje()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  @if (errorAccion()) {
+    <div class="notificacion notificacion--error">
+      <span>{{ errorAccion() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar error"
+        (click)="cerrarErrorAccion()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="mensaje">
+      <p>Cargando reclamo...</p>
+    </div>
+  } @else if (error()) {
+    <div class="mensaje mensaje--error">
+      <p>{{ error() }}</p>
+
+      <button
+        type="button"
+        class="boton boton--principal"
+        (click)="cargarReclamo()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (reclamo(); as reclamoActual) {
+    <article class="resumen">
+      <div class="resumen__cabecera">
+        <div>
+          <p class="resumen__categoria">
+            {{ mostrarTexto(reclamoActual.categoria) }}
+          </p>
+
+          <h2>
+            {{ reclamoActual.huesped }}
+            · Habitación {{ reclamoActual.numeroHabitacion }}
+          </h2>
+        </div>
+
+        <div class="resumen__etiquetas">
+          <span [class]="clasePrioridad(reclamoActual.prioridad)">
+            {{ mostrarTexto(reclamoActual.prioridad) }}
+          </span>
+
+          <span [class]="claseEstado(reclamoActual.estado)">
+            {{ mostrarTexto(reclamoActual.estado) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="resumen__datos">
+        <div>
+          <span>Responsable</span>
+          <strong>
+            {{ reclamoActual.responsable ?? 'Sin asignar' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Registrado por</span>
+          <strong>{{ reclamoActual.usuarioCreador }}</strong>
+        </div>
+
+        <div>
+          <span>Fecha de creación</span>
+          <strong>
+            {{ reclamoActual.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Última actualización</span>
+          <strong>
+            {{ reclamoActual.fechaActualizacion | date: 'dd/MM/yyyy HH:mm' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="resumen__descripcion">
+        <span>Descripción informada</span>
+        <p>{{ reclamoActual.descripcion }}</p>
+      </div>
+    </article>
+
+    @if (
+      puedeAsignar()
+      || puedeAgregarSeguimiento()
+      || estadosDisponibles().length > 0
+    ) {
+      <section class="gestion">
+        <header>
+          <p class="detalle__seccion">Gestión del caso</p>
+          <h2>Acciones disponibles</h2>
+        </header>
+
+        <div class="gestion__grilla">
+          @if (puedeAsignar()) {
+            <article class="panel">
+              <h3>Responsable</h3>
+
+              <p>
+                Asigná o reasigná el caso a un empleado activo.
+              </p>
+
+              <form
+                [formGroup]="formularioAsignacion"
+                (ngSubmit)="onAsignar()"
+              >
+                <label for="responsable">
+                  Empleado responsable
+                </label>
+
+                <select
+                  id="responsable"
+                  formControlName="idResponsableExterno"
+                >
+                  <option value="">
+                    Seleccioná un responsable
+                  </option>
+
+                  @for (
+                    responsable of responsables();
+                    track responsable.idExterno
+                  ) {
+                    <option [value]="responsable.idExterno">
+                      {{ responsable.nombre }}
+                      {{ responsable.apellido }}
+                      · {{ mostrarTexto(responsable.rol) }}
+                    </option>
+                  }
+                </select>
+
+                <button
+                  type="submit"
+                  class="boton boton--principal"
+                  [disabled]="operacion() !== null"
+                >
+                  {{
+                    operacion() === 'asignacion'
+                      ? 'Asignando...'
+                      : 'Guardar responsable'
+                  }}
+                </button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <h3>Prioridad</h3>
+
+              <p>
+                Ajustá la urgencia del caso según su impacto.
+              </p>
+
+              <form
+                [formGroup]="formularioPrioridad"
+                (ngSubmit)="onCambiarPrioridad()"
+              >
+                <label for="prioridad">
+                  Prioridad del reclamo
+                </label>
+
+                <select
+                  id="prioridad"
+                  formControlName="prioridad"
+                >
+                  <option value="BAJA">Baja</option>
+                  <option value="MEDIA">Media</option>
+                  <option value="ALTA">Alta</option>
+                  <option value="CRITICA">Crítica</option>
+                </select>
+
+                <button
+                  type="submit"
+                  class="boton boton--principal"
+                  [disabled]="operacion() !== null"
+                >
+                  {{
+                    operacion() === 'prioridad'
+                      ? 'Actualizando...'
+                      : 'Actualizar prioridad'
+                  }}
+                </button>
+              </form>
+            </article>
+          }
+
+          @if (puedeAgregarSeguimiento()) {
+            <article class="panel panel--ancho">
+              <h3>Registrar avance</h3>
+
+              <p>
+                Dejá constancia de las acciones realizadas durante el tratamiento.
+              </p>
+
+              <form
+                [formGroup]="formularioSeguimiento"
+                (ngSubmit)="onAgregarSeguimiento()"
+              >
+                <label for="comentario">
+                  Comentario o acción realizada
+                </label>
+
+                <textarea
+                  id="comentario"
+                  rows="4"
+                  formControlName="comentario"
+                  placeholder="Ejemplo: Se revisó la habitación y se solicitó el cambio del equipo."
+                ></textarea>
+
+                @if (
+                  formularioSeguimiento.controls.comentario.touched
+                  && formularioSeguimiento.controls.comentario.invalid
+                ) {
+                  <small class="campo__error">
+                    Escribí un comentario de al menos 5 caracteres.
+                  </small>
+                }
+
+                <button
+                  type="submit"
+                  class="boton boton--principal"
+                  [disabled]="operacion() !== null"
+                >
+                  {{
+                    operacion() === 'seguimiento'
+                      ? 'Registrando...'
+                      : 'Registrar avance'
+                  }}
+                </button>
+              </form>
+            </article>
+          }
+
+          @if (estadosDisponibles().length > 0) {
+            <article class="panel panel--ancho panel--estado">
+              <h3>Cambiar estado</h3>
+
+              <p>
+                Registrá el resultado de la atención y avanzá el caso.
+              </p>
+
+              <form
+                [formGroup]="formularioEstado"
+                (ngSubmit)="onCambiarEstado()"
+              >
+                <div class="panel__campos">
+                  <div>
+                    <label for="nuevoEstado">
+                      Nuevo estado
+                    </label>
+
+                    <select
+                      id="nuevoEstado"
+                      formControlName="nuevoEstado"
+                    >
+                      @for (
+                        estado of estadosDisponibles();
+                        track estado
+                      ) {
+                        <option [value]="estado">
+                          {{ mostrarTexto(estado) }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="detalleCambio">
+                      Detalle del cambio
+                    </label>
+
+                    <textarea
+                      id="detalleCambio"
+                      rows="4"
+                      formControlName="detalle"
+                      placeholder="Indicá la acción iniciada, solución, reapertura o respuesta comunicada al huésped."
+                    ></textarea>
+                  </div>
+                </div>
+
+                @if (
+                  formularioEstado.controls.detalle.touched
+                  && formularioEstado.controls.detalle.invalid
+                ) {
+                  <small class="campo__error">
+                    El detalle debe tener al menos 5 caracteres.
+                  </small>
+                }
+
+                <button
+                  type="submit"
+                  class="boton boton--principal"
+                  [disabled]="operacion() !== null"
+                >
+                  {{
+                    operacion() === 'estado'
+                      ? 'Actualizando...'
+                      : 'Confirmar cambio'
+                  }}
+                </button>
+              </form>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="historial">
+      <header>
+        <p class="detalle__seccion">Historial inalterable</p>
+        <h2>Línea de tiempo</h2>
+      </header>
+
+      @if (reclamoActual.seguimientos.length === 0) {
+        <div class="mensaje">
+          No hay seguimientos registrados.
+        </div>
+      } @else {
+        <div class="linea-tiempo">
+          @for (
+            seguimiento of reclamoActual.seguimientos;
+            track seguimiento.idExterno
+          ) {
+            <article class="linea-tiempo__item">
+              <div [class]="claseSeguimiento(seguimiento.tipo)">
+                •
+              </div>
+
+              <div class="linea-tiempo__contenido">
+                <header>
+                  <div>
+                    <strong>
+                      {{ mostrarTexto(seguimiento.tipo) }}
+                    </strong>
+
+                    <span>por {{ seguimiento.usuario }}</span>
+                  </div>
+
+                  <time>
+                    {{
+                      seguimiento.fechaCreacion
+                        | date: 'dd/MM/yyyy HH:mm'
+                    }}
+                  </time>
+                </header>
+
+                <p>{{ seguimiento.comentario }}</p>
+
+                @if (
+                  seguimiento.estadoAnterior
+                  && seguimiento.estadoNuevo
+                ) {
+                  <div class="linea-tiempo__cambio">
+                    <span>
+                      {{ mostrarTexto(seguimiento.estadoAnterior) }}
+                    </span>
+
+                    <strong>→</strong>
+
+                    <span>
+                      {{ mostrarTexto(seguimiento.estadoNuevo) }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

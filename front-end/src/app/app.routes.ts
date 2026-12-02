@@ -99,6 +99,58 @@ export const routes: Routes = [
     canActivate: [authGuard, rolGuard],
     data: { roles: RECEPCION },
   },
+
+  {
+  path: 'reclamos/nuevo',
+  loadComponent: () =>
+    import('./features/reclamos/pages/nuevo-reclamo').then(
+      (m) => m.NuevoReclamo
+    ),
+  title: 'Nuevo reclamo',
+  canActivate: [authGuard, rolGuard],
+  data: {
+    roles: [
+      ROLES.ADMIN,
+      ROLES.RECEPCIONISTA,
+    ],
+  },
+},
+
+{
+  path: 'reclamos/:idExterno',
+  loadComponent: () =>
+    import('./features/reclamos/pages/detalle-reclamo').then(
+      (m) => m.DetalleReclamo
+    ),
+  title: 'Detalle del reclamo',
+  canActivate: [authGuard, rolGuard],
+  data: {
+    roles: [
+      ROLES.ADMIN,
+      ROLES.RECEPCIONISTA,
+      ROLES.LIMPIEZA,
+    ],
+  },
+},
+
+  {
+    path: 'reclamos',
+    loadComponent: () =>
+      import('./features/reclamos/pages/listado-reclamos').then(
+        (m) => m.ListadoReclamos
+      ),
+    title: 'Reclamos',
+    canActivate: [authGuard, rolGuard],
+    data: {
+      roles: [
+        ROLES.ADMIN,
+        ROLES.RECEPCIONISTA,
+        ROLES.LIMPIEZA,
+      ],
+    },
+  },
+
+
   {
     path: 'sin-permiso',
     loadComponent: () => import('./core/layout/sin-permiso/sin-permiso').then((m) => m.SinPermiso),
@@ -132,7 +184,7 @@ export const routes: Routes = [
     canActivate: [authGuard, rolGuard],
     data: { roles: [ROLES.ADMIN] },
   },
-  // Sin ruta (o una que no existe) se va al inicio del rol
+
   {
     path: '',
     redirectTo: () => inject(SesionService).rutaInicio(),

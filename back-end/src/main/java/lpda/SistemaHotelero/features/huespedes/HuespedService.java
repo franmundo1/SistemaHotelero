@@ -38,6 +38,13 @@ public class HuespedService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<HuespedResponseDTO> listarTodos() {
+        return huespedRepository.findAll().stream()
+                .map(huespedMapper::toResponseDTO)
+                .toList();
+    }
+
 
     @Transactional
     public HuespedResponseDTO guardarHuesped(HuespedRequestDTO dto) {
