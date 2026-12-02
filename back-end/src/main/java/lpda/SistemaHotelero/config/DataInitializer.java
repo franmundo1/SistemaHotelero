@@ -1,5 +1,8 @@
 package lpda.SistemaHotelero.config;
 
+import lpda.SistemaHotelero.features.canalesReservas.CanalReservaEntity;
+import lpda.SistemaHotelero.features.canalesReservas.CanalReservaRepository;
+import lpda.SistemaHotelero.features.canalesReservas.TipoCanal;
 import lpda.SistemaHotelero.features.permisos.PermisoEntity;
 import lpda.SistemaHotelero.features.permisos.PermisoRepository;
 import lpda.SistemaHotelero.features.roles.RolEntity;
@@ -23,21 +26,25 @@ public class DataInitializer implements CommandLineRunner {
     private final PermisoRepository permisoRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CanalReservaRepository canalReservaRepository;
 
     @Value("${demo.enabled:false}")
     private boolean modoPrueba;
 
     public DataInitializer(RolRepository rolRepository, PermisoRepository permisoRepository,
-                           UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+                           UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+                           CanalReservaRepository canalReservaRepository) {
         this.rolRepository = rolRepository;
         this.permisoRepository = permisoRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.canalReservaRepository = canalReservaRepository;
     }
 
     @Override
     public void run(String... args) {
         crearPermisos();
+        crearCanales();
 
         asignarPermisos(Rol.ROLE_ADMIN, Set.of(Permiso.values()));
 
@@ -63,6 +70,17 @@ public class DataInitializer implements CommandLineRunner {
 
         if (modoPrueba) {
             crearAdministradorDePrueba();
+        }
+    }
+
+    private void crearCanales() {
+        // Agregamos los que falten sin tocar los canales que ya están cargados.
+        for (TipoCanal tipo : TipoCanal.values()) {
+            if (!canalReservaRepository.existsByTipo(tipo)) {
+                CanalReservaEntity canal = new CanalReservaEntity();
+                canal.setTipo(tipo);
+                canalReservaRepository.save(canal);
+            }
         }
     }
 
