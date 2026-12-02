@@ -6,7 +6,11 @@ import lpda.SistemaHotelero.features.roles.RolEntity;
 import lpda.SistemaHotelero.features.roles.RolRepository;
 import lpda.SistemaHotelero.features.roles.enums.Permiso;
 import lpda.SistemaHotelero.features.roles.enums.Rol;
+import lpda.SistemaHotelero.features.usuarios.UsuarioEntity;
+import lpda.SistemaHotelero.features.usuarios.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -17,10 +21,18 @@ public class DataInitializer implements CommandLineRunner {
 
     private final RolRepository rolRepository;
     private final PermisoRepository permisoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public DataInitializer(RolRepository rolRepository, PermisoRepository permisoRepository) {
+    @Value("${demo.enabled:false}")
+    private boolean modoPrueba;
+
+    public DataInitializer(RolRepository rolRepository, PermisoRepository permisoRepository,
+                           UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         this.rolRepository = rolRepository;
         this.permisoRepository = permisoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -48,6 +60,28 @@ public class DataInitializer implements CommandLineRunner {
         asignarPermisos(Rol.ROLE_LIMPIEZA, Set.of(
                 Permiso.CAMBIAR_ESTADO_LIMPIEZA
         ));
+
+        if (modoPrueba) {
+            crearAdministradorDePrueba();
+        }
+    }
+
+    private void crearAdministradorDePrueba() {
+        String email = "admin@farogestion.com";
+        // Si ya existe, dejamos la cuenta como está.
+        if (usuarioRepository.existsByEmail(email)) {
+            return;
+        }
+
+        RolEntity rolAdmin = rolRepository.findByNombre(Rol.ROLE_ADMIN).orElseThrow();
+        UsuarioEntity usuario = new UsuarioEntity();
+        usuario.setNombre("Administrador");
+        usuario.setApellido("Prueba");
+        usuario.setEmail(email);
+        usuario.setPassword(passwordEncoder.encode("Admin123!"));
+        usuario.setActivo(true);
+        usuario.setRoles(Set.of(rolAdmin));
+        usuarioRepository.save(usuario);
     }
 
     private void crearPermisos() {
