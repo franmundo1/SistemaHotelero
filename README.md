@@ -1,344 +1,185 @@
-# Sistema Hotelero
+# Faro Gestión - Sistema Hotelero
 
-### Descripción
+## Descripción
 
-Sistema Hotelero es una aplicación web para la administración integral de hoteles. Permite gestionar huéspedes, habitaciones, reservas, consumos, pagos, check-in, check-out y usuarios, con autenticación JWT y control de acceso basado en roles.
+Faro Gestión es una aplicación web para la administración de un hotel. Permite gestionar habitaciones, huéspedes, reservas, estadías, consumos, pagos y reclamos. Cuenta con inicio de sesión mediante JWT y acceso según roles y permisos.
 
-El repositorio contiene las dos partes del sistema:
+El proyecto tiene un back-end con Java y Spring Boot y un front-end con Angular.
 
-- **back-end:** API REST desarrollada con Java y Spring Boot (Programación III).
-- **front-end:** aplicación web desarrollada con Angular y TypeScript (Programación IV).
+## Integrantes
 
----
-### Integrantes
-Francisco Mandolino,
+- Francisco Mandolino
+- Mauro Massi
+- Joaquín Ortiz Martínez
+- Gonzalo Gavilondo
 
-Mauro Massi,
+## Tecnologías
 
-Joaquín Ortiz Martínez,
+- **Back-end:** Java 21, Spring Boot 4, Spring Data JPA, Spring Security, JWT, MySQL, Maven, Lombok y Swagger/OpenAPI.
+- **Front-end:** Angular 22, TypeScript, HTML, CSS, RxJS y Chart.js.
 
-Gonzalo Gavilondo.
+## Estructura
 
-
----
-### Tecnologías Utilizadas
-
-#### Back-end
-- Java 21
-- Spring Boot 4
-- Spring MVC
-- Spring Data JPA
-- Spring Security
-- JWT
-- MySQL
-- Maven
-- Lombok
-- Swagger / OpenAPI
-- Jakarta Validation
-
-#### Front-end
-- Angular 22 (componentes standalone, signals, zoneless)
-- TypeScript
-- HTML y CSS
-- RxJS
-- HttpClient + interceptors
-- Formularios reactivos
-
----
-### Estructura del Repositorio
 ```text
 SistemaHotelero/
-├── back-end/      API REST con Spring Boot
-└── front-end/     Aplicación web con Angular
+├── back-end/     API REST con Spring Boot
+└── front-end/    Aplicación web con Angular
 ```
 
----
-### Arquitectura
+En el back-end, `features` agrupa el código por funcionalidad. En cada una se encuentran, según corresponda, controladores, servicios, repositorios, entidades y DTOs.
 
-#### Back-end
-Arquitectura en capas:
+En `front-end/src/app` se encuentran:
 
-Controllers -
-Services -
-Repositories -
-DTOs -
-Entities -
-Security
+- `core`: autenticación, guards, interceptors, layout y servicio base para la API.
+- `features`: pantallas, componentes, servicios y modelos de cada funcionalidad.
+- `shared`: elementos que se comparten entre funcionalidades.
+
+## Funcionalidades
+
+- Gestión de habitaciones, disponibilidad, limpieza, huéspedes y acompañantes.
+- Creación, consulta, modificación, cancelación y extensión de reservas.
+- Registro de check-in y check-out.
+- Administración de productos, ingreso de stock y registro de consumos.
+- Registro y consulta de pagos.
+- Registro y seguimiento de reclamos de huéspedes.
+- Dashboard con indicadores y gráficos personalizados.
+- Administración de usuarios y acceso según roles y permisos.
+
+## Roles
+
+- **Administrador:** administra usuarios y productos y accede a las funciones del sistema según sus permisos.
+- **Recepcionista:** gestiona la recepción, las reservas y las estadías; también puede registrar consumos e ingresos de stock.
+- **Limpieza:** consulta y actualiza el estado de limpieza de las habitaciones y accede a las opciones de reclamos habilitadas para su rol.
+
+## Requisitos
+
+- Git.
+- JDK 21.
+- MySQL Server.
+- Node.js y npm. La versión de Angular CLI instalada admite Node.js `^22.22.3`, `^24.15.0` o `>=26.0.0`.
+
+El proyecto incluye Maven Wrapper, por lo que no hace falta instalar Maven por separado.
+
+## Ejecución en modo de prueba
+
+### 1. Clonar el repositorio
+
+```powershell
+git clone https://github.com/franmundo1/SistemaHotelero.git
+cd SistemaHotelero
+```
+
+### 2. Crear la base de datos
+
+Con MySQL Server en ejecución, crear una base vacía desde MySQL Workbench o desde la consola:
+
+```sql
+CREATE DATABASE sistema_hotelero;
+```
+
+### 3. Configurar y ejecutar el back-end
+
+Abrir una terminal PowerShell en la carpeta `back-end`:
+
+```powershell
+cd back-end
+```
+
+Configurar las siguientes variables usando el usuario y la contraseña locales de MySQL:
+
+```powershell
+$env:DB_URL="jdbc:mysql://localhost:3306/sistema_hotelero"
+$env:DB_USER="root"
+$env:DB_PASSWORD="tu_contraseña_de_mysql"
+$env:JWT_SECRET="MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
+```
+
+La clave JWT indicada es un ejemplo para pruebas locales. Las variables configuradas en PowerShell se aplican a la sesión actual y a los procesos iniciados desde esa terminal.
+
+#### Activar el administrador de prueba
+
+El modo de prueba **no viene activado**. Para crear automáticamente el administrador, ejecutar este comando en la misma terminal, antes de iniciar el back-end:
+
+```powershell
+$env:DEMO_ENABLED="true"
+```
+
+Esta variable activa la creación del usuario de prueba para esa terminal. Si se cierra la terminal y se abre otra, hay que volver a configurarla antes de iniciar el back-end. El usuario creado queda guardado en la base de datos, así que puede seguir iniciando sesión aunque después se arranque sin activar el modo de prueba.
+
+Ejecutar en la misma terminal:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+La API estará disponible en `http://localhost:8080`. En Linux o macOS se puede ejecutar `./mvnw spring-boot:run` y configurar las variables de entorno con la sintaxis de la terminal correspondiente.
+
+Al iniciar, el proyecto crea o actualiza las tablas e inicializa los roles y permisos. Con `DEMO_ENABLED=true`, también crea un administrador de prueba si todavía no existe:
 
 ```text
-back-end/src/main/java
-└── lpda.SistemaHotelero
-├── config
-├── exceptions
-├── seguridad
-├── features
-│   ├── acompanantes
-│   ├── canalesReservas
-│   ├── checkIn
-│   ├── checkOut
-│   ├── consumos
-│   ├── dashboard
-│   ├── habitaciones
-│   ├── huespedes
-│   ├── pagos
-│   ├── permisos
-│   ├── productos
-│   ├── reservas
-│   ├── roles
-│   └── usuarios
-└── SistemaHoteleroApplication
+Correo: admin@farogestion.com
+Contraseña: Admin123!
 ```
 
-El proyecto está organizado por módulos funcionales dentro del paquete `features`. Cada módulo contiene sus propias entidades, DTOs, repositorios, servicios y controladores, favoreciendo una arquitectura modular y escalable.
+Si la cuenta ya existe, no se cambia su contraseña, estado ni roles. El modo de prueba no carga habitaciones, huéspedes, productos ni reservas: se pueden crear desde la aplicación. Estas credenciales y la clave JWT del ejemplo son para una base local de prueba. Sin `DEMO_ENABLED=true` no se crea esta cuenta.
 
-#### Front-end
-Organizado en tres carpetas principales:
+### 4. Ejecutar el front-end
 
-```text
-front-end/src/app
-├── core        Lo que se instancia una única vez y usa toda la app
-│               (servicio base Api, autenticación, guards, interceptors, layout)
-├── features    Un módulo por funcionalidad, igual que en el back-end
-│               (cada uno con pages, components, services y models)
-└── shared      Componentes, modelos, pipes y utilidades compartidos
-```
+En otra terminal, desde la raíz del repositorio:
 
-- **Page:** componente con una ruta asociada.
-- **Component:** componente de presentación, sin ruta; recibe datos con `input()` y avisa con `output()`.
-- Los servicios de cada feature usan el servicio base `Api` (`core/services/api.ts`), que es el único que conoce la URL del backend.
-- Los errores HTTP se traducen a mensajes entendibles en `core/interceptors/error-interceptor.ts`.
-
----
-### Funcionalidades Principales
-
-Gestión de huéspedes,
-Gestión de habitaciones,
-Gestión de reservas,
-Gestión de acompañantes,
-Gestión de consumos y productos,
-Gestión de pagos,
-Registro de check-in,
-Registro de check-out,
-Dashboard con resumen del hotel,
-Administración de usuarios,
-Gestión de roles y permisos,
-Seguridad mediante JWT.
-
----
-### Configuración - Requisitos
-JDK 21,
-Maven (incluido con `mvnw`),
-MySQL,
-Node.js 22.22.3+ o 24.15.0+,
-Angular CLI 22.
-
----
-### Seguridad
-Autenticación mediante JWT.
-Control de acceso basado en roles (ADMIN, RECEPCIONISTA, LIMPIEZA) y permisos.
-Arquitectura stateless.
-Protección de endpoints mediante Spring Security.
-CORS habilitado para el front-end en `http://localhost:4200`.
-
----
-### Ejecución
-
-#### 1. Back-end
-1. Clonar el repositorio.
-2. Crear la base de datos en MySQL.
-3. Definir las variables de entorno que usa `back-end/src/main/resources/application.yaml`:
-
-   | Variable | Ejemplo |
-   |----------|---------|
-   | `DB_URL` | `jdbc:mysql://localhost:3306/sistema_hotelero` |
-   | `DB_USER` | `root` |
-   | `DB_PASSWORD` | `tu_contraseña` |
-   | `JWT_SECRET` | clave secreta para firmar los tokens |
-
-   En IntelliJ: **Run → Edit Configurations → Environment variables**.
-4. Ejecutar desde la carpeta `back-end`:
-   ```bash
-   cd back-end
-   ./mvnw spring-boot:run
-   ```
-   La API queda disponible en `http://localhost:8080`.
-
-En IntelliJ hay que abrir la carpeta `back-end` (no la raíz del repositorio) para que reconozca el proyecto Maven.
-
-#### 2. Front-end
-```bash
+```powershell
 cd front-end
 npm install
-ng serve
+npm start
 ```
-La aplicación queda disponible en `http://localhost:4200`. La URL del backend se configura en `front-end/src/environments/`.
 
----
-## Endpoints Principales
+Abrir `http://localhost:4200` e iniciar sesión con el administrador de prueba. La dirección de la API se configura en `front-end/src/environments/` y actualmente apunta a `http://localhost:8080`.
 
-Los endpoints protegidos requieren el header `Authorization: Bearer <token>`, obtenido en `/auth/login`.
+Para probar las distintas funciones se pueden cargar habitaciones, huéspedes, productos y reservas desde la aplicación. Algunas operaciones requieren pasos previos: por ejemplo, para hacer un check-out primero debe existir una estadía en curso.
 
-### Autenticación
+## API y seguridad
 
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| POST | `/auth/login` | Autenticar usuario y generar JWT |
+Las solicitudes protegidas requieren el token obtenido al iniciar sesión, enviado mediante el encabezado:
 
----
-### Usuarios
+```text
+Authorization: Bearer <token>
+```
 
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/usuarios` | Listar usuarios |
-| POST | `/api/usuarios` | Crear usuario |
-| PATCH | `/api/usuarios/{idExterno}/activo` | Cambiar estado de usuario |
-| DELETE | `/api/usuarios/{idExterno}` | Eliminar usuario |
+El back-end usa Spring Security, JWT, BCrypt para las contraseñas y sesiones sin estado. CORS permite el acceso desde `http://localhost:4200`.
 
----
-### Huéspedes
+### Endpoints principales
 
 | Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/huespedes` | Buscar huéspedes |
-| GET | `/api/huespedes/{idExterno}` | Buscar huésped por ID |
-| POST | `/api/huespedes` | Registrar huésped |
-| DELETE | `/api/huespedes/{idExterno}` | Eliminar huésped |
+|--------|----------|-------------|
+| POST | `/auth/login` | Iniciar sesión |
+| GET | `/api/habitaciones` | Consultar habitaciones |
+| GET | `/api/habitaciones/limpieza` | Consultar habitaciones para limpieza |
+| PATCH | `/api/habitaciones/limpieza/{numero}/estado-limpieza` | Cambiar el estado de limpieza |
+| GET | `/api/huespedes` | Consultar huéspedes |
+| GET / POST | `/api/reservas` | Consultar o crear reservas |
+| PATCH | `/api/reservas/{id}/cancelar` | Cancelar una reserva |
+| GET / POST | `/api/reservas/{id}/extension` | Consultar o confirmar una extensión |
+| GET | `/api/reservas/{id}/extension/periodos` | Consultar períodos de una reserva |
+| POST | `/api/reservas/{id}/extension/traslado` | Confirmar un traslado |
+| POST | `/api/checkIn` | Registrar un check-in |
+| GET | `/api/checkOut/resumen/{idReservaExterno}` | Consultar el resumen del check-out |
+| POST | `/api/checkOut` | Registrar un check-out |
+| GET | `/api/productos` | Consultar productos |
+| POST | `/api/productos/{idExterno}/ingresos-stock` | Registrar ingreso de stock |
+| POST | `/api/consumos` | Registrar un consumo |
+| GET | `/pagos/reserva/{idReservaExterno}` | Consultar pagos de una reserva |
+| GET | `/api/dashboard/resumen` | Consultar indicadores generales |
+| GET | `/api/dashboard/grafico` | Consultar un gráfico personalizado |
+| GET / POST | `/api/reclamos` | Consultar o registrar reclamos |
+| POST | `/api/reclamos/{idExterno}/seguimientos` | Agregar seguimiento a un reclamo |
+| GET / POST | `/api/usuarios` | Consultar o crear usuarios |
 
----
-### Habitaciones
+La documentación de la API está disponible con el back-end en ejecución en:
 
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/habitaciones` | Listar habitaciones |
-| GET | `/api/habitaciones/{idExterno}` | Buscar habitación |
-| GET | `/api/habitaciones/filtrar` | Filtrar habitaciones |
-| GET | `/api/habitaciones/disponibles-por-fecha` | Consultar disponibilidad por fechas |
-| GET | `/api/habitaciones/limpieza` | Listado para limpieza |
-| POST | `/api/habitaciones` | Crear habitación |
-| PUT | `/api/habitaciones/{idExterno}` | Actualizar habitación |
-| PATCH | `/api/habitaciones/{idExterno}` | Actualizar parcialmente habitación |
-| PATCH | `/api/habitaciones/{idExterno}/estado-ocupacion` | Cambiar estado de ocupación |
-| PATCH | `/api/habitaciones/{idExterno}/activa` | Activar o desactivar habitación |
-| PATCH | `/api/habitaciones/limpieza/{numero}/estado-limpieza` | Cambiar estado de limpieza |
-| DELETE | `/api/habitaciones/{idExterno}` | Eliminar habitación |
-
----
-### Reservas
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/reservas` | Listar reservas |
-| GET | `/api/reservas/{id}` | Buscar reserva por ID |
-| GET | `/api/reservas/confirmadas` | Reservas confirmadas |
-| GET | `/api/reservas/en-curso` | Reservas en curso |
-| GET | `/api/reservas/finalizadas` | Reservas finalizadas |
-| GET | `/api/reservas/canceladas` | Reservas canceladas |
-| POST | `/api/reservas` | Crear reserva |
-| PUT | `/api/reservas/{id}` | Actualizar reserva |
-| PATCH | `/api/reservas/{id}/cancelar` | Cancelar reserva |
-| DELETE | `/api/reservas/{id}` | Eliminar reserva |
-
----
-### Canales de Reserva
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/canalesReserva` | Listar canales de reserva |
-| GET | `/canalesReserva/{id}` | Buscar canal por ID |
-| POST | `/canalesReserva` | Crear canal de reserva |
-| PUT | `/canalesReserva/{id}` | Actualizar canal de reserva |
-| DELETE | `/canalesReserva/{id}` | Eliminar canal de reserva |
-
----
-### Acompañantes
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/acompanantes` | Listar acompañantes |
-| GET | `/api/acompanantes/{idExterno}` | Buscar acompañante por ID |
-| GET | `/api/acompanantes/reserva/{idExterno}` | Listar acompañantes por reserva |
-| POST | `/api/acompanantes` | Registrar acompañante |
-| PUT | `/api/acompanantes/{idExterno}` | Actualizar acompañante |
-| DELETE | `/api/acompanantes/{idExterno}` | Eliminar acompañante |
-
----
-### Productos
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/productos` | Listar productos |
-| GET | `/api/productos/{idExterno}` | Buscar producto por ID |
-| POST | `/api/productos` | Crear producto |
-| PUT | `/api/productos/{idExterno}` | Actualizar producto |
-| PATCH | `/api/productos/{idExterno}/activo` | Cambiar estado de producto |
-| DELETE | `/api/productos/{idExterno}` | Eliminar producto |
-
----
-### Consumos
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/consumos` | Listar consumos |
-| GET | `/api/consumos/{idExterno}` | Buscar consumo por ID |
-| GET | `/api/consumos/hoy` | Listar consumos del día |
-| GET | `/api/consumos/reserva/{idReservaExterno}` | Listar consumos por reserva |
-| POST | `/api/consumos` | Registrar consumo |
-| DELETE | `/api/consumos/{idExterno}` | Eliminar consumo |
-
----
-### Pagos
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/pagos` | Listar pagos |
-| GET | `/pagos/{idExterno}` | Buscar pago por ID |
-| GET | `/pagos/reserva/{idReservaExterno}` | Listar pagos por reserva |
-| GET | `/pagos/usuario/{idUsuario}` | Listar pagos por usuario |
-| POST | `/pagos` | Registrar pago |
-
----
-### Check-In
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| POST | `/api/checkIn` | Registrar check-in |
-| GET | `/api/checkIn/{idExterno}` | Buscar check-in por ID |
-| DELETE | `/api/checkIn/{idExterno}` | Eliminar check-in |
-
----
-### Check-Out
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| POST | `/api/checkOut` | Registrar check-out |
-| GET | `/api/checkOut/{idExterno}` | Buscar check-out por ID |
-| GET | `/api/checkOut/resumen/{idReservaExterno}` | Obtener resumen de check-out |
-| DELETE | `/api/checkOut/{idExterno}` | Eliminar check-out |
-
----
-### Dashboard
-
-| Método | Endpoint | Descripción |
-|---------|----------|-------------|
-| GET | `/api/dashboard/resumen` | Obtener resumen del dashboard |
-
----
-## Documentación Completa
-
-La documentación completa de la API se encuentra disponible mediante Swagger/OpenAPI, con el back-end en ejecución:
-
+```text
 http://localhost:8080/swagger-ui/index.html
+```
 
----
-### Procesos Críticos del Negocio
-- Creación de reservas.
-- Registro de pagos.
-- Check-in de huéspedes.
-- Check-out de huéspedes.
-- Gestión de ocupación y limpieza de habitaciones.
-- Autenticación y autorización mediante JWT.
+## Trabajo académico
 
----
-### Trabajo Académico
-
-Proyecto desarrollado para las materias Programación III (back-end) y Programación IV (front-end) – UTN Facultad Regional Mar del Plata.
+Proyecto desarrollado para Programación III y Programación IV y continuado como Trabajo Final Integrador de la Tecnicatura Universitaria en Programación, UTN Facultad Regional Mar del Plata.
