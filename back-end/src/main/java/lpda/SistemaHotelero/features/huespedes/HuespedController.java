@@ -46,6 +46,16 @@ public class HuespedController {
 
         return ResponseEntity.ok(huespedService.buscarConFiltros(nombre,dni));
     }
+
+    @Operation(
+            summary = "Listar todos los huéspedes",
+            description = "Obtiene huéspedes activos e inactivos para consultar reservas históricas"
+    )
+    @GetMapping("/todos")
+    public ResponseEntity<List<HuespedResponseDTO>> listarTodos() {
+        return ResponseEntity.ok(huespedService.listarTodos());
+    }
+
     @Operation(
             summary = "Buscar huésped por ID",
             description = "Obtiene la información de un huésped utilizando su identificador externo"

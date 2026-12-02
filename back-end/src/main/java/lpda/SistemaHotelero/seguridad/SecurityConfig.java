@@ -125,6 +125,7 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/dashboard/**").hasAnyRole("ADMIN", "RECEPCIONISTA")
 
+                        .requestMatchers("/api/reclamos/**").authenticated()
 
                         .anyRequest().hasRole("ADMIN")
                 )

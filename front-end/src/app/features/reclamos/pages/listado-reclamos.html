@@ -1,0 +1,242 @@
+<section class="reclamos">
+  <header class="reclamos__encabezado">
+    <div>
+      <p class="reclamos__seccion">Seguimiento de atención</p>
+      <h1>Reclamos</h1>
+      <p class="reclamos__descripcion">
+        Registrá y realizá el seguimiento de los reclamos de los huéspedes.
+      </p>
+    </div>
+
+    <div class="reclamos__acciones">
+      <button
+        type="button"
+        class="boton boton--secundario"
+        (click)="cargarReclamos()"
+        [disabled]="cargando()"
+      >
+        Actualizar
+      </button>
+
+      @if (puedeCrear) {
+        <a
+          routerLink="/reclamos/nuevo"
+          class="boton boton--principal"
+        >
+          Nuevo reclamo
+        </a>
+      }
+    </div>
+  </header>
+
+  <form
+    class="filtros"
+    [formGroup]="filtros"
+    (ngSubmit)="aplicarFiltros()"
+  >
+    <div class="campo">
+      <label for="estado">Estado</label>
+
+      <select id="estado" formControlName="estado">
+        <option value="">Todos</option>
+
+        @for (estado of estados; track estado) {
+          <option [value]="estado">
+            {{ mostrarTexto(estado) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="prioridad">Prioridad</label>
+
+      <select id="prioridad" formControlName="prioridad">
+        <option value="">Todas</option>
+
+        @for (prioridad of prioridades; track prioridad) {
+          <option [value]="prioridad">
+            {{ mostrarTexto(prioridad) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="categoria">Categoría</label>
+
+      <select id="categoria" formControlName="categoria">
+        <option value="">Todas</option>
+
+        @for (categoria of categorias; track categoria) {
+          <option [value]="categoria">
+            {{ mostrarTexto(categoria) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (esAdmin) {
+      <div class="campo">
+        <label for="responsable">Responsable</label>
+
+        <select
+          id="responsable"
+          formControlName="idResponsable"
+          [disabled]="filtros.controls.sinResponsable.value"
+        >
+          <option value="">Todos</option>
+
+          @for (
+            responsable of responsables();
+            track responsable.idExterno
+          ) {
+            <option [value]="responsable.idExterno">
+              {{ responsable.nombre }}
+              {{ responsable.apellido }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <label class="campo campo--checkbox">
+        <input
+          type="checkbox"
+          formControlName="sinResponsable"
+        />
+        <span>Mostrar solamente reclamos sin responsable</span>
+      </label>
+    }
+
+    <div class="campo">
+      <label for="desde">Desde</label>
+
+      <input
+        id="desde"
+        type="date"
+        formControlName="desde"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="hasta">Hasta</label>
+
+      <input
+        id="hasta"
+        type="date"
+        formControlName="hasta"
+      />
+    </div>
+
+    <div class="filtros__acciones">
+      <button
+        type="submit"
+        class="boton boton--principal"
+        [disabled]="cargando()"
+      >
+        Filtrar
+      </button>
+
+      <button
+        type="button"
+        class="boton boton--secundario"
+        (click)="limpiarFiltros()"
+        [disabled]="cargando()"
+      >
+        Limpiar
+      </button>
+    </div>
+  </form>
+
+  @if (cargando()) {
+    <div class="mensaje">
+      <p>Cargando reclamos...</p>
+    </div>
+  } @else if (error()) {
+    <div class="mensaje mensaje--error">
+      <p>{{ error() }}</p>
+
+      <button
+        type="button"
+        class="boton boton--principal"
+        (click)="cargarReclamos()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (reclamos().length === 0) {
+    <div class="mensaje">
+      <p>No se encontraron reclamos con los filtros seleccionados.</p>
+    </div>
+  } @else {
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>Huésped</th>
+            <th>Habitación</th>
+            <th>Categoría</th>
+            <th>Prioridad</th>
+            <th>Estado</th>
+            <th>Responsable</th>
+            <th>Fecha</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (
+            reclamo of reclamos();
+            track reclamo.idExterno
+          ) {
+            <tr>
+              <td data-label="Huésped">
+                <strong>{{ reclamo.huesped }}</strong>
+              </td>
+
+              <td data-label="Habitación">
+                {{ reclamo.numeroHabitacion }}
+              </td>
+
+              <td data-label="Categoría">
+                {{ mostrarTexto(reclamo.categoria) }}
+              </td>
+
+              <td data-label="Prioridad">
+                <span [class]="clasePrioridad(reclamo.prioridad)">
+                  {{ mostrarTexto(reclamo.prioridad) }}
+                </span>
+              </td>
+
+              <td data-label="Estado">
+                <span [class]="claseEstado(reclamo.estado)">
+                  {{ mostrarTexto(reclamo.estado) }}
+                </span>
+              </td>
+
+              <td data-label="Responsable">
+                {{ reclamo.responsable ?? 'Sin asignar' }}
+              </td>
+
+              <td data-label="Fecha">
+                {{ reclamo.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}
+              </td>
+
+              <td data-label="Detalle">
+                <a
+                  class="accion"
+                  [routerLink]="[
+                    '/reclamos',
+                    reclamo.idExterno
+                  ]"
+                >
+                  Ver detalle
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

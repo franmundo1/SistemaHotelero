@@ -6,6 +6,8 @@ import lpda.SistemaHotelero.exceptions.ResourceNotFoundException;
 import lpda.SistemaHotelero.features.roles.RolEntity;
 import lpda.SistemaHotelero.features.roles.RolRepository;
 import lpda.SistemaHotelero.features.roles.enums.Rol;
+import lpda.SistemaHotelero.features.reclamos.ReclamoRepository;
+import lpda.SistemaHotelero.features.reclamos.enums.EstadoReclamo;
 import lpda.SistemaHotelero.features.usuarios.DTO.UsuarioRequestDTO;
 import lpda.SistemaHotelero.features.usuarios.DTO.UsuarioResponseDTO;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +25,7 @@ public class UsuarioService {
     private final RolRepository rolRepository;
     private final UsuarioMapper usuarioMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ReclamoRepository reclamoRepository;
 
     @Transactional(readOnly = true)
     // Trae activos e inactivos: el admin necesita ver a los desactivados para poder reactivarlos
@@ -63,6 +66,7 @@ public class UsuarioService {
             throw new BadRequestException("El usuario ya se encuentra inactivo");
         }
 
+        validarSinReclamosAbiertos(usuario);
         usuario.setActivo(false);
         usuarioRepository.save(usuario);
     }
@@ -71,8 +75,26 @@ public class UsuarioService {
         UsuarioEntity usuario = usuarioRepository.findByIdExterno(idExterno)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID externo: " + idExterno));
 
+        if (Boolean.FALSE.equals(activo)) {
+            validarSinReclamosAbiertos(usuario);
+        }
+
         usuario.setActivo(activo);
 
         return usuarioMapper.toResponseDTO(usuarioRepository.save(usuario));
+    }
+
+    private void validarSinReclamosAbiertos(UsuarioEntity usuario) {
+        boolean tieneReclamosAbiertos = reclamoRepository
+                .existsByResponsable_IdUsuarioAndEstadoNot(
+                        usuario.getIdUsuario(),
+                        EstadoReclamo.CERRADO
+                );
+
+        if (tieneReclamosAbiertos) {
+            throw new BadRequestException(
+                    "No se puede desactivar el usuario porque tiene reclamos abiertos asignados. Reasignalos primero"
+            );
+        }
     }
 }

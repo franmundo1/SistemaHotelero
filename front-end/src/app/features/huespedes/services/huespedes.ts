@@ -14,6 +14,10 @@ export class HuespedesService {
     return this.api.get<Huesped[]>(this.url);
   }
 
+  getAllIncludingInactive(): Observable<Huesped[]> {
+    return this.api.get<Huesped[]>(`${this.url}/todos`);
+  }
+
   create(huesped: HuespedRequest): Observable<Huesped> {
     return this.api.post<Huesped>(this.url, huesped);
   }

@@ -35,6 +35,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       { texto: 'Check-out', ruta: '/check-out', roles: RECEPCION },
       { texto: 'Consumos', ruta: '/consumos', roles: RECEPCION },
       { texto: 'Productos', ruta: '/productos', roles: RECEPCION },
+      { texto: 'Reclamos', ruta: '/reclamos', roles: [ROLES.ADMIN, ROLES.RECEPCIONISTA,ROLES.LIMPIEZA,],},
     ],
   },
   {
@@ -50,5 +51,5 @@ export const GRUPOS_MENU: GrupoMenu[] = [
   },
 ];
 
-// Lista plana con todas las opciones, por si se necesita recorrerlas sin grupos
+
 export const OPCIONES_MENU: OpcionMenu[] = GRUPOS_MENU.flatMap((grupo) => grupo.opciones);

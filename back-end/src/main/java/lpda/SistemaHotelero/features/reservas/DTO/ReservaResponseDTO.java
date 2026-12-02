@@ -14,6 +14,7 @@ import java.util.UUID;
 public class ReservaResponseDTO {
 
     private UUID idExterno;
+    private UUID idHuespedExterno;
 
     private String huesped;
     private String habitacion;
